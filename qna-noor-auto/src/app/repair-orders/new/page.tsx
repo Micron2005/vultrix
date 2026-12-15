@@ -214,7 +214,12 @@ export default async function NewRepairOrderPage({
 
     const vehicles = customer.vehicles.map((v) => ({
       id: v.id,
-      label: `${vehicleLabel(v)}${v.licensePlate ? ` · ${v.licensePlate}` : ""}${v.unitNumber ? ` · Unit ${v.unitNumber}` : ""}`,
+      label: vehicleLabel(v),
+      licensePlate: v.licensePlate,
+      licenseState: v.licenseState,
+      vin: v.vin,
+      unitNumber: v.unitNumber,
+      color: v.color,
     }));
 
     return (

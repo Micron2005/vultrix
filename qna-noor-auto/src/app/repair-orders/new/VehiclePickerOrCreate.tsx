@@ -1,21 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, Field, Input, Select } from "@/components/ui";
+import { Button, Field, Input } from "@/components/ui";
 import { MileageInput } from "@/components/MileageInput";
+import { VehiclePicker, type PickerVehicle } from "@/components/VehiclePicker";
 import { decodeVinAction } from "@/app/vehicles/actions";
 import type { VinDecodeResult } from "@/lib/vin";
-
-type VehicleOption = {
-  id: string;
-  label: string;
-};
 
 type Props = {
   customerId: string;
   customerType: "INDIVIDUAL" | "BUSINESS";
   action: (fd: FormData) => void | Promise<void>;
-  vehicles: VehicleOption[];
+  vehicles: PickerVehicle[];
 };
 
 export function VehiclePickerOrCreate({
@@ -26,6 +22,9 @@ export function VehiclePickerOrCreate({
 }: Props) {
   const [mode, setMode] = useState<"existing" | "new">(
     vehicles.length > 0 ? "existing" : "new",
+  );
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
+    null,
   );
 
   const [vin, setVin] = useState("");
@@ -109,16 +108,11 @@ export function VehiclePickerOrCreate({
 
       {mode === "existing" ? (
         <Field label="Vehicle">
-          <Select name="vehicleId" required={mode === "existing"} defaultValue="">
-            <option value="" disabled>
-              Select a vehicle…
-            </option>
-            {vehicles.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </Select>
+          <VehiclePicker
+            vehicles={vehicles}
+            defaultSelectedId={selectedVehicleId ?? undefined}
+            onSelectionChange={(v) => setSelectedVehicleId(v?.id ?? null)}
+          />
         </Field>
       ) : (
         <div className="space-y-4">
@@ -233,7 +227,12 @@ export function VehiclePickerOrCreate({
         </div>
       )}
 
-      <Button type="submit">Continue</Button>
+      <Button
+        type="submit"
+        disabled={mode === "existing" && !selectedVehicleId}
+      >
+        Continue
+      </Button>
     </form>
   );
 }
