@@ -48,6 +48,7 @@ function vehicleMatchesTokens(vehicle: PickerVehicle, tokens: string[]): boolean
 
   const alnumHaystack = [
     vehicle.licensePlate ?? "",
+    vehicle.licenseState ?? "",
     vehicle.vin ?? "",
     vehicle.unitNumber ?? "",
   ]
@@ -55,7 +56,10 @@ function vehicleMatchesTokens(vehicle: PickerVehicle, tokens: string[]): boolean
     .filter(Boolean)
     .join(" ");
 
-  return tokens.every((token) => {
+  const effectiveTokens = tokens.filter((t) => normalizeAlnum(t).length > 0);
+  const tokensToCheck = effectiveTokens.length > 0 ? effectiveTokens : tokens;
+
+  return tokensToCheck.every((token) => {
     if (rawHaystack.includes(token)) return true;
     const alnumToken = normalizeAlnum(token);
     return alnumToken.length > 0 && alnumHaystack.includes(alnumToken);
@@ -66,7 +70,10 @@ function plateRank(vehicle: PickerVehicle, normalizedQuery: string): number {
   if (!normalizedQuery) return 2;
   const plate = normalizeAlnum(vehicle.licensePlate ?? "");
   if (!plate) return 2;
-  if (plate === normalizedQuery) return 0;
+  const plateWithState = normalizeAlnum(
+    `${vehicle.licensePlate ?? ""}${vehicle.licenseState ?? ""}`,
+  );
+  if (plate === normalizedQuery || plateWithState === normalizedQuery) return 0;
   if (plate.startsWith(normalizedQuery) || plate.includes(normalizedQuery)) {
     return 1;
   }

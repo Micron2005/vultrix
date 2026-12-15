@@ -79,6 +79,14 @@ describe("filterPickerVehicles", () => {
       filterPickerVehicles(FLEET, "4821").map((v) => v.id),
       ["v3"],
     );
+    assert.deepEqual(
+      filterPickerVehicles(FLEET, "ABC1234 (TX)").map((v) => v.id),
+      ["v1"],
+    );
+    assert.deepEqual(
+      filterPickerVehicles(FLEET, "XYZ - 9876").map((v) => v.id),
+      ["v2"],
+    );
   });
 
   it("ranks direct plate matches ahead of other field matches", () => {
