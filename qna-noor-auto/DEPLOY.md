@@ -139,7 +139,7 @@ These show up on invoice PDFs, the customer portal, and the login page.
 
 ---
 
-## Local development (optional — keep using SQLite or point at your own Postgres)
+## Local development (Postgres)
 
 Your local installation on Windows uses a separate DB from the live site.
 
