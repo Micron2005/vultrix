@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardHeader, Field, Input, Select } from "@/components/ui";
+import { Card, Field, Input, Select } from "@/components/ui";
 import { TechLineSelect } from "./TechLineSelect";
 import { LaborTechPicker } from "./LaborTechPicker";
 import { SaveButton } from "@/components/SaveButton";
@@ -134,10 +134,6 @@ export function JobCard({
   );
   const partsTotal = job.partLines.reduce(
     (s, p) => s + p.quantity * p.unitPrice,
-    0,
-  );
-  const partsCost = job.partLines.reduce(
-    (s, p) => s + p.quantity * (p.costPrice ?? p.unitPrice),
     0,
   );
   const feesTotal = job.feeLines.reduce((s, f) => s + f.amount, 0);

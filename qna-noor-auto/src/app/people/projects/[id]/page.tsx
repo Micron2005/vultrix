@@ -192,6 +192,7 @@ export default async function ProjectPage({
         <ProjectFileUploader projectId={project.id} />
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {project.files.map((file) => <div key={file.id} className="min-w-0 rounded-lg border border-zinc-200 p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             {file.mimeType === "image/jpeg" && <a href={`/api/people/projects/files/${file.id}`} target="_blank" rel="noreferrer"><img className="mb-2 max-h-48 w-full rounded object-contain" src={`/api/people/projects/files/${file.id}`} alt={file.name} /></a>}
             <a className="break-all text-sm font-medium text-[var(--vx-accent-600)] hover:underline" href={`/api/people/projects/files/${file.id}`}>{file.name}</a>
             <p className="mt-1 text-xs text-zinc-500">{Math.ceil(file.sizeBytes / 1024)} KB · {formatInTimeZone(file.createdAt, timezone, { month: "short", day: "numeric" })}</p>

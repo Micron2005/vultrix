@@ -35,6 +35,7 @@ export function ShopShareTools({
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" onClick={copy} className="rounded border px-3 py-2 text-sm">Copy link</button>
       <button type="button" onClick={share} className="rounded border px-3 py-2 text-sm">Share</button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={qr} alt="Shop QR code" className="size-24 rounded border bg-white p-1" />
       <a href={qr} download={filename} className="text-sm text-blue-700 underline">Download QR PNG</a>
       <span aria-live="polite" className="text-xs text-zinc-500">{message}</span>

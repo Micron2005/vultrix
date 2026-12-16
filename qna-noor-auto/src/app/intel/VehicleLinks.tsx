@@ -149,6 +149,7 @@ function VehicleLinkCard({
     <>
       <div className="relative aspect-video overflow-hidden bg-zinc-100">
         {link.thumbnailUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={link.thumbnailUrl}
             alt=""

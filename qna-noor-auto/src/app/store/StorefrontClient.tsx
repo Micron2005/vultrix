@@ -181,6 +181,7 @@ export function ProductGallery({
           setTouchX(null);
         }}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={photos[index]} alt={name} className="aspect-square w-full object-cover" />
         {photos.length > 1 && (
           <>
@@ -213,6 +214,7 @@ export function ProductGallery({
               aria-label={`Show photo ${photoIndex + 1}`}
               className={`shrink-0 overflow-hidden rounded-lg border-2 ${index === photoIndex ? "border-blue-600" : "border-transparent"}`}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo} alt="" className="size-16 object-cover" />
             </button>
           ))}
@@ -302,6 +304,7 @@ export function CartPageClient({
         {rows.map(({ entry, product }) => (
           <div key={entry.partId} className="flex min-w-0 gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
             {product?.photoId && (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/shop/photo/${product.photoId}`} alt="" className="size-20 shrink-0 rounded-lg object-cover" />
             )}
             <div className="min-w-0 flex-1">

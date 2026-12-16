@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button, Select } from "@/components/ui";
 
 type Preset = {
@@ -24,12 +25,12 @@ export function ApplyPresetForm({
     return (
       <div className="text-sm text-zinc-500">
         No active presets.{" "}
-        <a
+        <Link
           href="/canned-jobs/new"
           className="text-zinc-900 underline hover:no-underline"
         >
           Create one →
-        </a>
+        </Link>
       </div>
     );
   }
