@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { safeNext } from "@/lib/safeNext";
 import { getCurrentUser } from "@/lib/session";
 import { APP_NAME, APP_OWNER_LINE } from "@/lib/branding";
 import { VultrixMark } from "@/components/VultrixMark";
@@ -74,9 +75,3 @@ export default async function LoginPage({
   );
 }
 
-function safeNext(next: string | undefined | null): string {
-  if (!next) return "/";
-  if (!next.startsWith("/")) return "/";
-  if (next.startsWith("/login")) return "/";
-  return next;
-}

@@ -6,14 +6,8 @@ import {
   recordFailedLogin,
 } from "@/lib/adminAuth";
 import { db } from "@/lib/db";
+import { safeNext } from "@/lib/safeNext";
 import { issueSessionToken } from "@/lib/session";
-
-function safeNext(next: string | null | undefined): string {
-  if (!next) return "/";
-  if (!next.startsWith("/")) return "/";
-  if (next.startsWith("/login")) return "/";
-  return next;
-}
 
 export async function POST(req: Request) {
   const url = new URL(req.url);
