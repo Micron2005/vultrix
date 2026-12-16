@@ -1,10 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, isPublicPath } from "@/lib/auth";
+import { SESSION_COOKIE, getSessionSecret, isPublicPath } from "@/lib/auth";
 import crypto from "node:crypto";
-
-function getSessionSecret(): string {
-  return process.env.SESSION_SECRET || process.env.APP_PASSWORD || "dev-secret-change-me";
-}
 
 function verifyToken(token: string | undefined | null): boolean {
   if (!token) return false;
