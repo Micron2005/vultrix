@@ -772,7 +772,11 @@ export async function getAssistantFinancialSummary(
     }),
     hasInvoices
       ? db.payment.findMany({
-          where: { orgId: id, paidAt: { gte: from, lte: to } },
+          where: {
+            orgId: id,
+            paidAt: { gte: from, lte: to },
+            repairOrder: { deletedAt: null },
+          },
           select: { amount: true },
         })
       : db.income.findMany({
@@ -913,7 +917,11 @@ export async function getAssistantReportsSummary(
         },
       }),
       db.payment.findMany({
-        where: { orgId: id, paidAt: { gte: from, lte: to } },
+        where: {
+          orgId: id,
+          paidAt: { gte: from, lte: to },
+          repairOrder: { deletedAt: null },
+        },
         select: { amount: true },
       }),
       db.expense.findMany({
