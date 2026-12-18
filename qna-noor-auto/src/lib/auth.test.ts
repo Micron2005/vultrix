@@ -25,6 +25,10 @@ test("brand assets are public", () => {
   assert.equal(isPublicPath("/brand/vultrix-mark-email.png"), true);
 });
 
+test("marketing demo videos are public", () => {
+  assert.equal(isPublicPath("/videos/a1-shop-ro-to-paid-phone.mp4"), true);
+});
+
 function withEnv(env: Record<string, string | undefined>, fn: () => void) {
   const saved: Record<string, string | undefined> = {};
   for (const key of Object.keys(env)) {

@@ -26,6 +26,7 @@ const sectionLabels: Record<string, string> = {
   audiences: "Audiences",
   founder: "Founder",
   features: "Features",
+  demoVideos: "Demo videos",
   deepDives: "Feature deep dives",
   stats: "Stats",
   import: "Import",

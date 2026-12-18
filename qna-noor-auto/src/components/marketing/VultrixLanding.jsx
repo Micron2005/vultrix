@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import VultrixAssistant from "./VultrixAssistant";
 import VoiceAgentWidget from "./VoiceAgentWidget";
+import DemoVideos from "./DemoVideos";
 import { VultrixMark } from "../VultrixMark";
 
 const LandingConfigContext = createContext(DEFAULT_LANDING_CONFIG);
@@ -1475,6 +1476,7 @@ export default function VultrixLanding({ trialDays = SITE.trialDays, config = DE
     audiences: <Audiences />,
     founder: <FounderStory />,
     features: <Features />,
+    demoVideos: <DemoVideos />,
     deepDives: <DeepDives />,
     stats: <Stats trialDays={trialDays} />,
     import: <ImportSection />,

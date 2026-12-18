@@ -185,6 +185,8 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname === "/sitemap.xml") return true;
   if (pathname.startsWith("/for/")) return true;
   if (pathname.startsWith("/brand/")) return true;
+  // Marketing demo videos + posters in public/videos (landing and /for pages).
+  if (pathname.startsWith("/videos/")) return true;
   if (pathname === "/api/login") return true;
   if (pathname === "/logout") return true;
   // Public live-demo entry/exit (seeds + signs in as the demo owner).

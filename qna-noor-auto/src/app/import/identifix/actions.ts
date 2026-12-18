@@ -9,6 +9,7 @@ import {
   parseCustomers,
   parseVehicles,
   parseInvoices,
+  invoiceToRoLines,
   type ParsedInvoice,
 } from "@/lib/identifixImport";
 import { ensureCustomerContactsFromScalarFields } from "@/lib/customerContacts";
@@ -469,11 +470,50 @@ export async function runInvoicesImport(
 
     const allVehicles = await db.vehicle.findMany({
       where: { orgId, vin: { not: null } },
-      select: { id: true, vin: true, customerId: true },
+      select: {
+        id: true,
+        vin: true,
+        customerId: true,
+        customer: { select: { phone: true, firstName: true, lastName: true, companyName: true } },
+      },
     });
-    const vinToVehicle = new Map(
-      allVehicles.map((v) => [v.vin!, v] as const),
-    );
+    // The same VIN can sit under several customers (resold car, duplicate
+    // records). Keep them all and pick the one whose owner matches the
+    // invoice's phone or name.
+    const vehiclesByVin = new Map<string, typeof allVehicles>();
+    for (const v of allVehicles) {
+      const list = vehiclesByVin.get(v.vin!) ?? [];
+      list.push(v);
+      vehiclesByVin.set(v.vin!, list);
+    }
+    const digits = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "").slice(-10);
+    const norm = (s: string | null | undefined) => (s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const pickVehicle = (inv: ParsedInvoice) => {
+      const list = vehiclesByVin.get(inv.vin!);
+      if (!list || list.length === 0) return null;
+      if (list.length === 1) return list[0];
+      const phone = digits(inv.phone);
+      if (phone) {
+        const byPhone = list.find((v) => digits(v.customer?.phone) === phone);
+        if (byPhone) return byPhone;
+      }
+      const name = norm(inv.customerName);
+      if (name) {
+        const byName = list.find((v) => {
+          const c = v.customer;
+          if (!c) return false;
+          return (
+            norm(`${c.firstName} ${c.lastName}`) === name ||
+            (c.companyName != null && name.startsWith(norm(c.companyName)))
+          );
+        });
+        if (byName) return byName;
+      }
+      return list[list.length - 1];
+    };
+    const shopFeeIds = (
+      await db.shopFee.findMany({ where: { orgId }, select: { id: true } })
+    ).map((f) => f.id);
 
     // dbBase (not db) so soft-deleted/trashed ROs are included: their
     // roNumbers still occupy the (orgId, roNumber) unique constraint, so the
@@ -508,7 +548,7 @@ export async function runInvoicesImport(
         res.stats.skippedNoVin++;
         continue;
       }
-      const veh = vinToVehicle.get(inv.vin);
+      const veh = pickVehicle(inv);
       if (!veh) {
         res.stats.skippedNoVehicle++;
         continue;
@@ -537,7 +577,7 @@ export async function runInvoicesImport(
     let imported = 0;
     await mapConcurrent(tasks, 8, async (t) => {
       try {
-        await createInvoiceRo(orgId, t.inv, t.vehicleId, t.customerId, t.roNumber);
+        await createInvoiceRo(orgId, t.inv, t.vehicleId, t.customerId, t.roNumber, shopFeeIds);
         imported++;
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Unknown";
@@ -565,6 +605,7 @@ async function createInvoiceRo(
   vehicleId: string,
   customerId: string,
   roNumber: number,
+  shopFeeIds: string[],
 ): Promise<void> {
   const balance = inv.totals.balanceDue ?? 0;
   const paid = inv.totals.paid ?? 0;
@@ -587,43 +628,12 @@ async function createInvoiceRo(
   const customerNotes = inv.customerNotes
     ? `\nCustomer notes: ${inv.customerNotes}`
     : "";
-  const notes = `${marker}${techNote ? "\n" + techNote : ""}${customerNotes}`;
+  const lineNotes = inv.lineNotes.length
+    ? `\nNotes: ${inv.lineNotes.join(" | ")}`
+    : "";
+  const notes = `${marker}${techNote ? "\n" + techNote : ""}${customerNotes}${lineNotes}`;
 
-  const labor: Array<{
-    description: string;
-    hours: number;
-    rate: number;
-    sortOrder: number;
-  }> = [];
-  const parts: Array<{
-    description: string;
-    quantity: number;
-    unitPrice: number;
-    sortOrder: number;
-  }> = [];
-
-  let sort = 0;
-  for (let ji = 0; ji < inv.jobs.length; ji++) {
-    const job = inv.jobs[ji];
-    const jobPrefix = inv.jobs.length > 1 ? `Job ${ji + 1}: ` : "";
-    for (const line of job.lines) {
-      if ((line.type ?? "").toLowerCase() === "labor") {
-        labor.push({
-          description: jobPrefix + (line.description || "Labor"),
-          hours: line.quantity || 1,
-          rate: line.unitPrice || 0,
-          sortOrder: sort++,
-        });
-      } else {
-        parts.push({
-          description: jobPrefix + (line.description || "Part"),
-          quantity: line.quantity || 1,
-          unitPrice: line.unitPrice || 0,
-          sortOrder: sort++,
-        });
-      }
-    }
-  }
+  const lines = invoiceToRoLines(inv);
 
   await db.repairOrder.create({
     data: {
@@ -639,8 +649,17 @@ async function createInvoiceRo(
       mileageIn: inv.odometer ?? null,
       mileageOut: inv.odometer ?? null,
       notes,
-      laborLines: { create: labor },
-      partLines: { create: parts },
+      taxRate: lines.taxRate,
+      discount: lines.discount,
+      laborLines: { create: lines.labor },
+      partLines: { create: lines.parts },
+      feeLines: lines.fees.length ? { create: lines.fees } : undefined,
+      // Historical invoices already include whatever shop fees were charged
+      // (as the shop-supplies fee line). Exclude today's shop-fee settings so
+      // they aren't added on top of an invoice that's already paid.
+      shopFeeExclusions: shopFeeIds.length
+        ? { create: shopFeeIds.map((shopFeeId) => ({ shopFeeId })) }
+        : undefined,
       payments:
         paid > 0
           ? {
