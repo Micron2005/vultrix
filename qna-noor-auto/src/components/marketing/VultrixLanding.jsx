@@ -74,6 +74,16 @@ const URLS = {
   shopUrl: "https://qna-noorautorepair.com", 
 };
 
+// Internal links to the public /for/<slug> pages (src/lib/seoPages.ts) so
+// crawlers find them from the homepage.
+const SEO_LINKS = [
+  { label: "Auto repair shop software", href: "/for/auto-repair-shop-software" },
+  { label: "Mechanic invoice app", href: "/for/mechanic-invoice-app" },
+  { label: "Repair order software", href: "/for/repair-order-software" },
+  { label: "Small business invoicing", href: "/for/small-business-invoicing-software" },
+  { label: "Personal organizer", href: "/for/personal-organizer-app" },
+];
+
 const NAV_LINKS = [
   { label: "Who it's for", href: "#who" },
   { label: "Features", href: "#features" },
@@ -1388,6 +1398,9 @@ const Footer = () => {
             <a href={URLS.privacy} className="text-zinc-400 hover:text-white">{cfg.footer.privacyLabel}</a>
             <a href={URLS.status} className="text-zinc-400 hover:text-white">{cfg.footer.statusLabel}</a>
           </div>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+          {SEO_LINKS.map((l) => (<a key={l.href} href={l.href} className="text-zinc-500 hover:text-white">{l.label}</a>))}
         </div>
       </div>
     </footer>
