@@ -142,6 +142,25 @@ export default async function SeoLandingPage({
           </ul>
         </section>
 
+        {page.steps && page.steps.length > 0 && (
+          <section className="mx-auto max-w-3xl px-4 pb-14">
+            <h2 className="text-2xl font-bold tracking-tight">Step by step</h2>
+            <ol className="mt-6 space-y-5">
+              {page.steps.map((step, index) => (
+                <li key={step.title} className="flex gap-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 font-bold text-zinc-900">
+                    {index + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-semibold">{step.title}</h3>
+                    <p className="mt-1 text-zinc-600">{step.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         <section className="border-t border-zinc-200 bg-zinc-50">
           <div className="mx-auto max-w-5xl px-4 py-14">
             <h2 className="text-2xl font-bold tracking-tight">

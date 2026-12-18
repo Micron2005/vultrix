@@ -22,6 +22,8 @@ import {
   readAppearanceCookie,
 } from "@/lib/appearanceCookie";
 import { resolveNavLayout } from "@/lib/navLayout";
+import GoogleAnalytics from "@/components/marketing/GoogleAnalytics";
+import { googleSiteVerification } from "@/lib/siteAnalytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -34,6 +36,7 @@ export const metadata: Metadata = {
     images: [{ url: "/brand/vultrix-app-icon.png" }],
   },
   twitter: { card: "summary" },
+  verification: { google: googleSiteVerification() },
 };
 
 export default async function RootLayout({
@@ -71,6 +74,7 @@ export default async function RootLayout({
       <html lang="en" className={dark ? "dark h-full" : "h-full"}>
         <body className="min-h-full bg-zinc-50 text-zinc-900 antialiased">
           {children}
+          <GoogleAnalytics />
         </body>
       </html>
     );
