@@ -75,6 +75,7 @@ export default async function RootLayout({
     return (
       <html lang="en" className={dark ? "dark h-full" : "h-full"}>
         <body className="min-h-full bg-zinc-50 text-zinc-900 antialiased">
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-zinc-900 focus:shadow print:hidden">Skip to content</a>
           {children}
           {isAnalyticsPath(pathname) && <GoogleAnalytics />}
         </body>
@@ -159,6 +160,7 @@ export default async function RootLayout({
         )}
       </head>
       <body className="min-h-full bg-zinc-50 text-zinc-900 antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-zinc-900 focus:shadow print:hidden">Skip to content</a>
         <div
           className={
             navLayout.mode === "top"
@@ -181,7 +183,7 @@ export default async function RootLayout({
             mode={navLayout.mode}
             utilities={navLayout.utilities}
           />
-          <main className="flex-1 min-w-0 overflow-auto pt-14 lg:pt-0 print:pl-0">
+          <main id="main" className="flex-1 min-w-0 overflow-auto pt-14 lg:pt-0 print:pl-0">
             {isDemoOrg(user.orgId) && <DemoBanner />}
             {organization &&
               !isDemoOrg(user.orgId) &&

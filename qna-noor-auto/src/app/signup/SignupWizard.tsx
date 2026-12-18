@@ -548,6 +548,21 @@ export function SignupWizard({
                   .
                 </span>
               </label>
+              <p className="rounded-md border border-zinc-200 bg-zinc-50 p-2 text-[11px] leading-relaxed text-zinc-600">
+                <strong className="text-zinc-800">How billing works:</strong>{" "}
+                {trialDays > 0
+                  ? `Your first ${trialDays} days are free and no card is needed. If you add a card, your subscription starts automatically when the trial ends at `
+                  : "Your subscription starts today at "}
+                {monthlyPrice === null
+                  ? `$${personalBasicPrice}–$${generalPrice}/month (depending on your plan)`
+                  : `$${monthlyPrice}/month`}{" "}
+                plus any applicable tax, and renews every month until you cancel.
+                {trialDays > 0
+                  ? " We email you 7 days before the trial ends. With no card, you are never charged."
+                  : ""}{" "}
+                Cancel online anytime in Billing, no call needed. By agreeing,
+                you also agree to individual arbitration (see Terms, Section 17).
+              </p>
             </div>
           )}
 
@@ -760,8 +775,8 @@ export function SignupWizard({
             </div>
             <p className="mt-3 text-center text-[11px] text-zinc-500">
               {trialDays > 0
-                ? `No credit card needed for your ${trialDays}-day free trial. Cancel anytime.`
-                : "Cancel anytime."}
+                ? `No credit card needed for your ${trialDays}-day free trial. Renews monthly only if you add a card. Cancel online anytime.`
+                : "Renews monthly until you cancel. Cancel online anytime."}
             </p>
           </form>
         </div>

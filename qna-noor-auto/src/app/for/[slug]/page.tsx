@@ -120,7 +120,7 @@ export default async function SeoLandingPage({
         </div>
       </header>
 
-      <main>
+      <main id="main">
         <section className="bg-zinc-50">
           <div className="mx-auto max-w-5xl px-4 py-16 sm:py-20">
             <div className="text-sm font-semibold uppercase tracking-wide text-amber-600">

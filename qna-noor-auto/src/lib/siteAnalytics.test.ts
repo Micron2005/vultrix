@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gaMeasurementId, googleSiteVerification, isAnalyticsPath } from "./siteAnalytics";
+import { analyticsAllowed, gaMeasurementId, googleSiteVerification, isAnalyticsPath } from "./siteAnalytics";
 
 test("GA id is only accepted in G- form", () => {
   assert.equal(gaMeasurementId(undefined), null);
@@ -23,4 +23,12 @@ test("analytics loads on marketing pages, never on token links", () => {
   for (const path of ["/p/abc123", "/e/abc", "/b/abc", "/a/x", "/q/x", "/i/x", "/unsubscribe", "/reset-password", "/login", "/for/x/y", ""]) {
     assert.equal(isAnalyticsPath(path), false, path);
   }
+});
+
+test("analytics stays off for privacy signals and opt-out", () => {
+  assert.equal(analyticsAllowed({}), true);
+  assert.equal(analyticsAllowed({ choice: "ok" }), true);
+  assert.equal(analyticsAllowed({ choice: "off" }), false);
+  assert.equal(analyticsAllowed({ globalPrivacyControl: true, choice: "ok" }), false);
+  assert.equal(analyticsAllowed({ doNotTrack: "1" }), false);
 });

@@ -45,3 +45,14 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# customer data and exports: never commit (shops' customer PII)
+*.csv
+*.xlsx
+*.xls
+*.pdf
+!public/**/*.pdf
+/exports/
+/data-exports/
+*.sql.gz
+*.dump
