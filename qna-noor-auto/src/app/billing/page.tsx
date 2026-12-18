@@ -141,7 +141,7 @@ export default async function BillingPage({
                   Stripe&apos;s secure billing portal.
                 </p>
                 <p className="mt-2 text-xs text-zinc-500">
-                  Your plan renews every month at ${monthlyPrice}/month (plus any applicable tax)
+                  Your plan renews every month at ${monthlyPrice + (org.musicAddon ? MUSIC_ADDON_PRICE_USD : 0)}/month (plus any applicable tax)
                   until you cancel. Canceling stops future charges and you keep
                   access until the end of the period you paid for.
                 </p>

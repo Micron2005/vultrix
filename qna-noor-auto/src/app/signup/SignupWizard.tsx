@@ -553,9 +553,11 @@ export function SignupWizard({
                 {trialDays > 0
                   ? `Your first ${trialDays} days are free and no card is needed. If you add a card, your subscription starts automatically when the trial ends at `
                   : "Your subscription starts today at "}
-                {monthlyPrice === null
-                  ? `$${personalBasicPrice}–$${generalPrice}/month (depending on your plan)`
-                  : `$${monthlyPrice}/month`}{" "}
+                {path === "business" && !industry
+                  ? `$${generalPrice}/month, or $${autoPrice}/month for auto businesses (you pick your industry next)`
+                  : monthlyPrice === null
+                    ? `$${personalBasicPrice}–$${generalPrice}/month (depending on your plan)`
+                    : `$${monthlyPrice}/month`}{" "}
                 plus any applicable tax, and renews every month until you cancel.
                 {trialDays > 0
                   ? " We email you 7 days before the trial ends. With no card, you are never charged."

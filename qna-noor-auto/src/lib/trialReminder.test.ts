@@ -43,3 +43,36 @@ test("email states date, price and how to cancel", () => {
   const noCard = trialReminderEmail({ ...args, hasPaymentMethod: false });
   assert.match(noCard.html, /will not be charged/);
 });
+
+test("email uses the business's time zone with time and zone label", () => {
+  const args = {
+    brand: "Vultrix",
+    businessName: "LA Detail",
+    // 07:00 UTC Jan 18 is 11 PM Jan 17 in Los Angeles.
+    trialEndsAt: new Date("2027-01-18T07:00:00Z"),
+    monthlyPrice: 25,
+    hasPaymentMethod: true,
+    billingUrl: "https://vultrix.net/billing",
+    supportEmail: "support@vultrix.net",
+    timeZone: "America/Los_Angeles",
+  };
+  const la = trialReminderEmail(args);
+  assert.match(la.subject, /January 17, 2027/);
+  assert.match(la.html, /January 17, 2027 at 11:00\sPM PST/);
+  const bad = trialReminderEmail({ ...args, timeZone: "Not/AZone" });
+  assert.match(bad.subject, /January 18, 2027/);
+});
+
+test("unknown card state makes no no-charge promise", () => {
+  const r = trialReminderEmail({
+    brand: "Vultrix",
+    businessName: "Shop",
+    trialEndsAt: new Date("2026-12-23T17:00:00Z"),
+    monthlyPrice: 35,
+    hasPaymentMethod: null,
+    billingUrl: "https://vultrix.net/billing",
+    supportEmail: "support@vultrix.net",
+  });
+  assert.match(r.html, /If a card is saved/);
+  assert.match(r.html, /Cancel subscription/);
+});

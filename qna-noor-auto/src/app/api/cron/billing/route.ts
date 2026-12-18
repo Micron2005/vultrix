@@ -11,6 +11,8 @@ import {
   trialReminderEmail,
 } from "@/lib/trialReminder";
 import { isAuthorizedCron } from "@/lib/cronAuth";
+import { getStripe } from "@/lib/stripe";
+import { subscriptionHasPaymentMethod } from "@/lib/trialCard";
 
 /**
  * Daily billing enforcement. Puts on hold any business whose payment has been
@@ -65,6 +67,8 @@ async function sendTrialReminders(): Promise<number> {
       subscriptionStatus: "trialing",
       trialReminderSentAt: null,
       trialEndsAt: { gt: now, lte: horizon },
+      // Only real Stripe trials auto-renew; admin-granted local trials don't.
+      stripeSubscriptionId: { not: null },
     },
     select: {
       id: true,
@@ -74,6 +78,8 @@ async function sendTrialReminders(): Promise<number> {
       trialEndsAt: true,
       trialReminderSentAt: true,
       hasPaymentMethod: true,
+      stripeSubscriptionId: true,
+      timezone: true,
       billingEmail: true,
       accountType: true,
       features: true,
@@ -99,7 +105,8 @@ async function sendTrialReminders(): Promise<number> {
       businessName: org.name,
       trialEndsAt: org.trialEndsAt,
       monthlyPrice,
-      hasPaymentMethod: org.hasPaymentMethod,
+      hasPaymentMethod: await chargeableCard(org),
+      timeZone: org.timezone,
       billingUrl: `${siteUrl()}/billing`,
       supportEmail: SUPPORT_EMAIL,
     });
@@ -120,4 +127,28 @@ async function sendTrialReminders(): Promise<number> {
     }
   }
   return sent;
+}
+
+/**
+ * Whether Stripe can charge a card when the trial ends: the subscription's own
+ * default, or the customer's (a card saved in the billing portal lives there).
+ * Returns null when Stripe can't be reached, so the email makes no promise.
+ */
+async function chargeableCard(org: {
+  hasPaymentMethod: boolean;
+  stripeSubscriptionId: string | null;
+}): Promise<boolean | null> {
+  if (org.hasPaymentMethod) return true;
+  if (!org.stripeSubscriptionId) return null;
+  try {
+    const sub = await getStripe().subscriptions.retrieve(org.stripeSubscriptionId, {
+      expand: ["customer"],
+    });
+    if (subscriptionHasPaymentMethod(sub)) return true;
+    const customer = sub.customer;
+    if (typeof customer === "string" || customer.deleted) return null;
+    return Boolean(customer.invoice_settings?.default_payment_method || customer.default_source);
+  } catch {
+    return null;
+  }
 }
