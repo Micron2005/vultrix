@@ -175,10 +175,15 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname === "/forgot-password") return true;
   if (pathname === "/reset-password") return true;
   if (pathname === "/unsubscribe") return true;
+  if (pathname === "/confirm-email") return true;
   if (pathname === "/api/unsubscribe") return true;
   if (pathname === "/terms") return true;
   if (pathname === "/privacy") return true;
   if (pathname === "/status") return true;
+  // SEO: crawler files and the public "/for/<slug>" landing pages.
+  if (pathname === "/robots.txt") return true;
+  if (pathname === "/sitemap.xml") return true;
+  if (pathname.startsWith("/for/")) return true;
   if (pathname.startsWith("/brand/")) return true;
   if (pathname === "/api/login") return true;
   if (pathname === "/logout") return true;

@@ -394,7 +394,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
   ],
   stats: {
     items: [
-      { value: 60, suffix: "", label: "Days free to try" },
+      { value: 30, suffix: "", label: "Days free to try" },
       { value: 15, prefix: "$", suffix: "", label: "To start, per month" },
       { value: 18, suffix: "+", label: "Tools in one place" },
       { value: 100, suffix: "%", label: "Of your data, exportable" },

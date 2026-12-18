@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { verifyUnsubscribeToken } from "@/lib/announcements";
 import { db } from "@/lib/db";
+import { unsubscribeLeadEmail } from "@/lib/leadFollowup";
+import { verifyLeadUnsubscribeToken } from "@/lib/leadNurture";
 
 export async function confirmAnnouncementUnsubscribe(
   formData: FormData,
@@ -23,5 +25,17 @@ export async function confirmAnnouncementUnsubscribe(
   });
   redirect(
     `/unsubscribe?o=${encodeURIComponent(orgId)}&t=${encodeURIComponent(token)}&done=1`,
+  );
+}
+
+export async function confirmLeadUnsubscribe(formData: FormData): Promise<void> {
+  const leadId = String(formData.get("l") ?? "");
+  const token = String(formData.get("t") ?? "");
+  if (!leadId || !verifyLeadUnsubscribeToken(leadId, token)) {
+    redirect("/unsubscribe?error=invalid");
+  }
+  await unsubscribeLeadEmail(leadId);
+  redirect(
+    `/unsubscribe?l=${encodeURIComponent(leadId)}&t=${encodeURIComponent(token)}&done=1`,
   );
 }

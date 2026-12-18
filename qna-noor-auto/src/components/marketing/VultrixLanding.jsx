@@ -46,7 +46,7 @@ const SITE = {
   brand: "Vultrix",
   owner: "M.S.A.M Enterprise",
   tagline: "One system to run your business — and your life.",
-  trialDays: 60,
+  trialDays: 30,
   annualMonthsFree: 2,
   supportEmail: SUPPORT_EMAIL, // empty = hide email, route to the form
   phone: "571-320-9425",
@@ -73,6 +73,16 @@ const URLS = {
   shopName: "QNA / Noor Auto Repair",
   shopUrl: "https://qna-noorautorepair.com", 
 };
+
+// Internal links to the public /for/<slug> pages (src/lib/seoPages.ts) so
+// crawlers find them from the homepage.
+const SEO_LINKS = [
+  { label: "Auto repair shop software", href: "/for/auto-repair-shop-software" },
+  { label: "Mechanic invoice app", href: "/for/mechanic-invoice-app" },
+  { label: "Repair order software", href: "/for/repair-order-software" },
+  { label: "Small business invoicing", href: "/for/small-business-invoicing-software" },
+  { label: "Personal organizer", href: "/for/personal-organizer-app" },
+];
 
 const NAV_LINKS = [
   { label: "Who it's for", href: "#who" },
@@ -161,7 +171,7 @@ const AUTO_FEATURES = [
 ];
 
 const STATS = [
-  { value: 60, suffix: "", label: "Days free to try" },
+  { value: 30, suffix: "", label: "Days free to try" },
   { value: PRICING.startingPrice, prefix: "$", suffix: "", label: "To start, per month" },
   { value: GENERAL_FEATURES.length + AUTO_FEATURES.length, suffix: "+", label: "Tools in one place" },
   { value: 100, suffix: "%", label: "Of your data, exportable" },
@@ -265,7 +275,7 @@ const PLANS = [
 
 const FAQS = [
   { q: "Is there a contract?", a: "No. Vultrix is month-to-month and you can cancel anytime from your billing portal — no calls, no hoops." },
-  { q: "How does the free trial work?", a: "You get 60 days free. You won't be charged until the trial ends, and you can cancel before then at no cost." },
+  { q: "How does the free trial work?", a: "You get 30 days free. You won't be charged until the trial ends, and you can cancel before then at no cost." },
   { q: "What does it cost?", a: "It depends on your account: an Auto Repair Shop is $35/month, a Business is $25/month, and a Personal account is $15/month. Personal accounts can add invoices & customers for $10/month. The Vultrix AI assistant is included on every account when you connect your own OpenAI/Anthropic key at no extra cost." },
   { q: "Which account type should I pick?", a: "Pick Auto Repair Shop for the full shop workflow (repair orders, VIN/parts lookup, technicians). Pick Business to run any other small business with invoices, inventory, and reports. Pick Personal to organize your own money, calendar, and notes." },
   { q: "How does the AI assistant work?", a: "It's a built-in voice & chat assistant that can add calendar events, take notes, and answer questions for any account. Connect your own OpenAI or Anthropic key at no extra cost." },
@@ -1257,6 +1267,7 @@ const Faq = ({ trialDays }) => {
 
 const ContactForm = ({ copy }) => {
   const [form, setForm] = useState({ name: "", shop: "", email: "", phone: "", message: "" });
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
@@ -1267,10 +1278,11 @@ const ContactForm = ({ copy }) => {
     if (!form.name.trim() || !form.email.trim()) { setError(copy.validationError); return; }
     setBusy(true);
     try {
-      const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, source: "contact" }) });
+      const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, source: "contact", marketingOptIn }) });
       if (!res.ok) throw new Error();
       setDone(true);
       setForm({ name: "", shop: "", email: "", phone: "", message: "" });
+      setMarketingOptIn(false);
     } catch { setError(copy.failureError); }
     finally { setBusy(false); }
   };
@@ -1294,6 +1306,10 @@ const ContactForm = ({ copy }) => {
         <div><label className="text-sm text-zinc-700">{copy.phoneLabel} <span className="text-zinc-400">{copy.phoneOptionalLabel}</span></label><input value={form.phone} onChange={upd("phone")} placeholder={copy.phonePlaceholder} className={inputCls} /></div>
       </div>
       <div className="mt-4"><label className="text-sm text-zinc-700">{copy.messageLabel}</label><textarea value={form.message} onChange={upd("message")} placeholder={copy.messagePlaceholder} className="mt-1.5 w-full min-h-[120px] rounded-lg border border-zinc-300 p-3 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-400" /></div>
+      <label className="mt-4 flex items-start gap-2 text-sm text-zinc-600">
+        <input type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} className="mt-1" />
+        <span>Send me a few emails with Vultrix tips and offers. I can unsubscribe any time.</span>
+      </label>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={busy} className={`${btnBase} mt-5 w-full h-12 bg-[var(--vx-accent)] text-[var(--vx-accent-fg)] hover:bg-[color-mix(in_srgb,var(--vx-accent)_85%,black)] text-base`}>{busy ? copy.sendingLabel : (<>{copy.submitLabel} <Send className="ml-2 h-4 w-4" /></>)}</button>
       <p className="mt-3 text-xs text-zinc-500 text-center">{copy.privacyNote}</p>
@@ -1388,6 +1404,9 @@ const Footer = () => {
             <a href={URLS.privacy} className="text-zinc-400 hover:text-white">{cfg.footer.privacyLabel}</a>
             <a href={URLS.status} className="text-zinc-400 hover:text-white">{cfg.footer.statusLabel}</a>
           </div>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+          {SEO_LINKS.map((l) => (<a key={l.href} href={l.href} className="text-zinc-500 hover:text-white">{l.label}</a>))}
         </div>
       </div>
     </footer>

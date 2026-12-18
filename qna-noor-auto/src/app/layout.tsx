@@ -7,6 +7,7 @@ import { getCurrentUser, canManageUsers } from "@/lib/session";
 import { canViewFinancials } from "@/lib/permissions";
 import { isDemoOrg } from "@/lib/demo";
 import { APP_NAME } from "@/lib/branding";
+import { siteUrl } from "@/lib/seoPages";
 import { enabledFeatureSet } from "@/lib/features";
 import { AssistantClient } from "@/app/assistant/AssistantClient";
 import type { ThemeMode } from "@/components/ThemeToggle";
@@ -23,8 +24,16 @@ import {
 import { resolveNavLayout } from "@/lib/navLayout";
 
 export const metadata: Metadata = {
-  title: APP_NAME,
-  description: `Shop management powered by ${APP_NAME}`,
+  metadataBase: new URL(siteUrl()),
+  title: `${APP_NAME}: auto repair shop software, invoicing and business tools`,
+  description: `${APP_NAME} runs your auto repair shop or small business: estimates, repair orders, VIN lookup, inventory, invoices and online payments. Free trial, no contract.`,
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    url: "/",
+    images: [{ url: "/brand/vultrix-app-icon.png" }],
+  },
+  twitter: { card: "summary" },
 };
 
 export default async function RootLayout({
@@ -41,8 +50,10 @@ export default async function RootLayout({
   if (
     !user ||
     pathname === "/unsubscribe" ||
+    pathname === "/confirm-email" ||
     pathname === "/home" ||
     pathname === "/status" ||
+    pathname.startsWith("/for/") ||
     pathname.startsWith("/b/") ||
       pathname === "/admin/landing/preview"
   ) {

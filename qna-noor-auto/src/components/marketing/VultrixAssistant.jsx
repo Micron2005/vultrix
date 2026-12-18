@@ -1,7 +1,7 @@
 "use client";
-// Vultrix Assistant — a zero-cost, self-contained chat widget for the landing page.
-// No LLM, no API keys, no monthly bill: answers come from a built-in knowledge
-// base about Vultrix, and it captures interested visitors as leads by posting to
+// Vultrix Assistant — the chat widget on the landing page. When the AI sales
+// assistant is turned on (/api/sales-chat, see src/lib/salesAssistant.ts) it
+// answers; otherwise answers come from the built-in knowledge base below. It captures interested visitors as leads by posting to
 // /api/leads (source = "assistant"), feeding the admin Leads dashboard + email alerts.
 
 import { useEffect, useRef, useState } from "react";
@@ -80,7 +80,7 @@ export default function VultrixAssistant(props) {
       invoicesAddon: 10,
       startingPrice: 15,
     },
-    trialDays: props.trialDays || 60,
+    trialDays: props.trialDays || 30,
     phone: props.phone || "",
     phoneHref: props.phoneHref || "",
     shopName: props.shopName || "QNA / Noor Auto Repair",
@@ -98,7 +98,7 @@ export default function VultrixAssistant(props) {
   ]);
   const [input, setInput] = useState("");
   const [capturing, setCapturing] = useState(false);
-  const [lead, setLead] = useState({ name: "", email: "" });
+  const [lead, setLead] = useState({ name: "", email: "", marketingOptIn: false });
   const [submitting, setSubmitting] = useState(false);
 
   const scrollRef = useRef(null);
@@ -117,15 +117,47 @@ export default function VultrixAssistant(props) {
     setMessages((m) => [...m, { role: "user", text }]);
   }
 
-  function handleUserText(text) {
+  // When the AI assistant is on (/api/sales-chat), it answers; otherwise, or
+  // on any error, the built-in keyword answers below take over.
+  const aiAvailable = useRef(true);
+  const [thinking, setThinking] = useState(false);
+
+  async function askAi(history) {
+    if (!aiAvailable.current) return null;
+    try {
+      const res = await fetch("/api/sales-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history }),
+      });
+      if (res.status === 503) aiAvailable.current = false;
+      if (!res.ok) return null;
+      const data = await res.json();
+      return typeof data.reply === "string" && data.reply ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function handleUserText(text) {
     const clean = (text || "").trim();
-    if (!clean) return;
+    if (!clean || thinking) return;
+    const history = [...messages, { role: "user", text: clean }].map((m) => ({
+      role: m.role === "bot" ? "assistant" : "user",
+      content: m.text,
+    }));
     pushUser(clean);
     setInput("");
 
     // If they typed an email, jump straight into capture with it prefilled.
     const emailMatch = clean.match(EMAIL_RE);
-    const r = respond(clean, cfg);
+
+    setThinking(true);
+    const ai = await askAi(history);
+    setThinking(false);
+    const r = ai
+      ? { text: ai.reply, action: ai.wantsHuman ? "capture" : undefined }
+      : respond(clean, cfg);
 
     setTimeout(() => {
       pushBot(r.text, r.quick);
@@ -137,7 +169,7 @@ export default function VultrixAssistant(props) {
         setCapturing(true);
         pushBot("Looks like you shared an email \u2014 want the team to reach out? Add your name and send.");
       }
-    }, 180);
+    }, ai ? 0 : 180);
   }
 
   async function submitLead(e) {
@@ -161,11 +193,12 @@ export default function VultrixAssistant(props) {
           email: lead.email.trim(),
           message: "Reached out via the website assistant.",
           source: "assistant",
+          marketingOptIn: lead.marketingOptIn === true,
         }),
       });
       if (!res.ok) throw new Error("bad status");
       setCapturing(false);
-      setLead({ name: "", email: "" });
+      setLead({ name: "", email: "", marketingOptIn: false });
       pushBot(
         `Thanks, ${lead.name.trim().split(" ")[0]}! \u2705 The ${cfg.brand} team will reach out shortly. In the meantime you can start your ${cfg.trialDays}-day free trial from the Sign up button up top.`,
         ["Pricing", "Features"],
@@ -257,6 +290,12 @@ export default function VultrixAssistant(props) {
               </div>
             ))}
 
+            {thinking && (
+              <div className="mr-auto rounded-2xl bg-zinc-100 px-3 py-2 text-sm text-zinc-500" aria-live="polite">
+                {"Typing\u2026"}
+              </div>
+            )}
+
             {/* Lead capture form */}
             {capturing && (
               <form
@@ -280,6 +319,15 @@ export default function VultrixAssistant(props) {
                   className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
                   data-testid="assistant-email-input"
                 />
+                <label className="flex items-start gap-2 text-xs text-zinc-600">
+                  <input
+                    type="checkbox"
+                    checked={lead.marketingOptIn}
+                    onChange={(e) => setLead((l) => ({ ...l, marketingOptIn: e.target.checked }))}
+                    className="mt-0.5"
+                  />
+                  <span>Also send me a few emails with tips and offers. Unsubscribe any time.</span>
+                </label>
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"

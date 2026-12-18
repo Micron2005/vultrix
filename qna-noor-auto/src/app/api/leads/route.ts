@@ -14,6 +14,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { escapeHtml, sendEmail } from "@/lib/email";
+import { sendLeadAutoReply } from "@/lib/leadFollowup";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -52,8 +53,17 @@ export async function POST(req: Request) {
       source: String((body as Record<string, unknown>).source || "contact"),
     };
 
+    // Marketing opt-in is an explicit, unticked-by-default checkbox (GDPR).
+    // Ticking it only *requests* mail; the lead confirms from the link in the
+    // reply (double opt-in), so nobody can sign someone else up.
+    const optInRequested = (body as Record<string, unknown>).marketingOptIn === true;
+
+    let leadId: string | null = null;
     try {
-      await db.marketingLead.create({ data });
+      const lead = await db.marketingLead.create({
+        data: { ...data, optInRequestedAt: optInRequested ? new Date() : null },
+      });
+      leadId = lead.id;
     } catch (e) {
       console.error(
         "[marketing-leads] could not persist (did you run the Prisma migration?):",
@@ -67,6 +77,15 @@ export async function POST(req: Request) {
       await notifyNewLead(data);
     } catch (e) {
       console.error("[marketing-leads] email notify error:", e);
+    }
+
+    // Instant "we got your message" reply (off unless LEAD_FOLLOWUP_ENABLED=1).
+    if (leadId) {
+      try {
+        await sendLeadAutoReply(leadId);
+      } catch (e) {
+        console.error("[marketing-leads] auto-reply error:", e);
+      }
     }
 
     return NextResponse.json({ ok: true });
