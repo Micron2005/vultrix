@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { APP_NAME, SUPPORT_EMAIL } from "@/lib/branding";
 import { priceForAccount, TRIAL_DAYS } from "@/lib/billing";
 import { findSeoPage, SEO_PAGES, siteUrl } from "@/lib/seoPages";
+import VoiceAgentWidget from "@/components/marketing/VoiceAgentWidget";
 
 export function generateStaticParams() {
   return SEO_PAGES.map((page) => ({ slug: page.slug }));
@@ -200,6 +201,7 @@ export default async function SeoLandingPage({
           </div>
         </section>
       </main>
+      <VoiceAgentWidget />
 
       <footer className="border-t border-zinc-200">
         <div className="mx-auto max-w-5xl px-4 py-8 text-sm text-zinc-500">
