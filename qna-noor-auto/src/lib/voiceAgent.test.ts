@@ -87,7 +87,9 @@ test("prompt is inbound-only and honest about being an AI", () => {
 });
 
 test("prompt never claims customers and is honest about wiring diagrams", () => {
-  assert.match(prompt, /Never claim customers, a number of shops, reviews or testimonials/);
+  assert.match(prompt, /Never claim other customers, a number of shops, results, reviews or testimonials/);
+  assert.match(prompt, /switched over from Identifix months ago and runs on Vultrix every day/);
+  assert.match(prompt, /That family shop is the only shop you may mention/);
   assert.match(prompt, /Wiring diagrams and OEM repair procedures are not included, because that data is licensed/);
   assert.match(prompt, /their family's independent auto repair shop/);
   assert.match(prompt, /Any auto business fits the Auto Repair Shop plan/);
