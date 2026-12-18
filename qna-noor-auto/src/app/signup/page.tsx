@@ -7,19 +7,42 @@ import {
 } from "@/lib/billing";
 import { MUSIC_ADDON_PRICE_USD } from "@/lib/musicAddon";
 import { billingConfigured } from "@/lib/stripe";
+import { normalizeReferralCode, sanitizeUtm, formatUtm } from "@/lib/referral";
+import { findReferrer } from "@/lib/referralAccount";
 import { SignupWizard } from "./SignupWizard";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ error?: string; canceled?: string }>;
+type SearchParams = Promise<{
+  error?: string;
+  canceled?: string;
+  ref?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+}>;
+
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export default async function SignupPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const { error, canceled } = await searchParams;
+  const sp = await searchParams;
+  const { error, canceled } = sp;
   const available = billingConfigured();
+  const referralCode = normalizeReferralCode(first(sp.ref));
+  const referrer = referralCode ? await findReferrer(referralCode) : null;
+  const utm = formatUtm(
+    sanitizeUtm({
+      source: first(sp.utm_source),
+      medium: first(sp.utm_medium),
+      campaign: first(sp.utm_campaign),
+    }),
+  );
 
   if (!available) {
     return (
@@ -51,6 +74,9 @@ export default async function SignupPage({
       trialDays={TRIAL_DAYS}
       error={error}
       canceled={canceled}
+      referralCode={referralCode ?? ""}
+      referrerName={referrer?.name ?? ""}
+      utm={utm}
     />
   );
 }

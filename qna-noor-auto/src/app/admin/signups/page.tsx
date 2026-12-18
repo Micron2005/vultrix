@@ -10,6 +10,8 @@ import { describeBilling } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { requireSuperadmin } from "@/lib/session";
 import { accountTypeLabel } from "../labels";
+import { heardAboutLabel, referralEarned } from "@/lib/referral";
+import { giveReferralCredit } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,13 +41,19 @@ function isWithinRange(date: Date, days: number, now: Date): boolean {
 export default async function SignupsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ range?: string | string[] }>;
+  searchParams?: Promise<{
+    range?: string | string[];
+    notice?: string | string[];
+    error?: string | string[];
+  }>;
 }) {
   await requireSuperadmin();
   const sp = (await searchParams) ?? {};
   const rawRange = Array.isArray(sp.range) ? sp.range[0] : sp.range;
   const range: SignupRange =
     rawRange === "30" || rawRange === "all" ? rawRange : "7";
+  const notice = Array.isArray(sp.notice) ? sp.notice[0] : sp.notice;
+  const actionError = Array.isArray(sp.error) ? sp.error[0] : sp.error;
 
   const orgs = await db.organization.findMany({
     where: { id: { not: DEMO_ORG_ID } },
@@ -63,6 +71,12 @@ export default async function SignupsPage({
       trialEndsAt: true,
       currentPeriodEnd: true,
       pastDueSince: true,
+      heardAbout: true,
+      heardAboutDetail: true,
+      signupUtm: true,
+      referralCodeUsed: true,
+      referredByOrgId: true,
+      referralRewardedAt: true,
       users: {
         where: { role: "OWNER" },
         orderBy: { createdAt: "asc" },
@@ -84,6 +98,20 @@ export default async function SignupsPage({
       ? orgs
       : orgs.filter((org) => isWithinRange(org.createdAt, Number(range), now));
   const rangeLabel = RANGES.find((item) => item.key === range)?.label ?? "Last 7 days";
+  const orgNames = new Map(orgs.map((org) => [org.id, org.name]));
+  const rewardsDue = orgs.filter(
+    (org) =>
+      org.referredByOrgId && !org.referralRewardedAt && referralEarned(org),
+  );
+  // Where the signups in this range came from, most common first.
+  const sourceCounts = new Map<string, number>();
+  for (const org of signups) {
+    const label = org.referredByOrgId
+      ? "Referral link"
+      : heardAboutLabel(org.heardAbout) || "Not answered";
+    sourceCounts.set(label, (sourceCounts.get(label) ?? 0) + 1);
+  }
+  const sources = [...sourceCounts.entries()].sort((a, b) => b[1] - a[1]);
 
   return (
     <div>
@@ -126,6 +154,64 @@ export default async function SignupsPage({
           );
         })}
       </div>
+
+      {notice && (
+        <div className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          {notice}
+        </div>
+      )}
+      {actionError && (
+        <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {actionError}
+        </div>
+      )}
+
+      {rewardsDue.length > 0 && (
+        <Card className="mb-5">
+          <CardHeader title={`Referral free months to give (${rewardsDue.length})`} />
+          <ul className="divide-y divide-zinc-100">
+            {rewardsDue.map((org) => (
+              <li
+                key={org.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
+              >
+                <span>
+                  <span className="font-semibold text-zinc-900">
+                    {orgNames.get(org.referredByOrgId ?? "") ?? "Unknown"}
+                  </span>{" "}
+                  referred <span className="font-medium">{org.name}</span>,
+                  which is now paying.
+                </span>
+                <form action={giveReferralCredit}>
+                  <input type="hidden" name="referredOrgId" value={org.id} />
+                  <button
+                    type="submit"
+                    className="rounded-md bg-[var(--vx-accent-600)] px-3 py-1.5 text-sm font-medium text-[var(--vx-accent-fg)] hover:bg-[var(--vx-accent-700)]"
+                  >
+                    Give free month
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {sources.length > 0 && (
+        <Card className="mb-5">
+          <CardHeader title={`Where ${rangeLabel.toLowerCase()} signups came from`} />
+          <ul className="flex flex-wrap gap-2 p-4">
+            {sources.map(([label, count]) => (
+              <li
+                key={label}
+                className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-sm text-zinc-700"
+              >
+                {label} <span className="ml-1 font-semibold">{count}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card>
         <CardHeader title={`${rangeLabel} (${signups.length})`} />
@@ -217,6 +303,33 @@ export default async function SignupsPage({
                           >
                             {phone}
                           </a>
+                        </div>
+                      )}
+                      {(org.heardAbout || org.heardAboutDetail) && (
+                        <div className="break-words">
+                          <span className="text-zinc-500">Heard about us:</span>{" "}
+                          {[heardAboutLabel(org.heardAbout), org.heardAboutDetail]
+                            .filter(Boolean)
+                            .join(": ")}
+                        </div>
+                      )}
+                      {(org.referredByOrgId || org.referralCodeUsed) && (
+                        <div className="break-words">
+                          <span className="text-zinc-500">Referred by:</span>{" "}
+                          {org.referredByOrgId
+                            ? (orgNames.get(org.referredByOrgId) ?? "Deleted account")
+                            : `${org.referralCodeUsed} (no matching account)`}
+                          {org.referralRewardedAt && (
+                            <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800">
+                              Free month given
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {org.signupUtm && (
+                        <div className="break-words">
+                          <span className="text-zinc-500">Link tags:</span>{" "}
+                          {org.signupUtm}
                         </div>
                       )}
                       {owner?.username && (

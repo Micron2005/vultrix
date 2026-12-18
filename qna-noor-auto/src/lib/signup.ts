@@ -26,6 +26,14 @@ import { emailBrandHeader, sendEmail, escapeHtml } from "@/lib/email";
 import { APP_NAME, SALES_EMAIL, SUPPORT_EMAIL } from "@/lib/branding";
 import { isValidTimeZone } from "@/lib/timezone";
 import { normalizeFocusPacks, type FocusPackId } from "@/lib/focusPacks";
+import {
+  generateReferralCode,
+  heardAboutLabel,
+  normalizeReferralCode,
+  sanitizeDetail,
+  sanitizeHeardAbout,
+} from "@/lib/referral";
+import { findReferrer } from "@/lib/referralAccount";
 
 export type EnsureResult = {
   orgId: string;
@@ -45,7 +53,31 @@ type Pending = {
   features: string[];
   focusPacks: FocusPackId[];
   timezone?: string;
+  heardAbout: string | null;
+  heardAboutDetail: string;
+  referralCode: string | null;
+  utm: string;
 };
+
+// Every pending-signup key we put on the Stripe customer (see startSignup).
+// Cleared once the account exists so the password hash doesn't linger there.
+const PENDING_METADATA_KEYS = [
+  "signupName",
+  "signupFirstName",
+  "signupLastName",
+  "signupEmail",
+  "signupPhone",
+  "signupUsername",
+  "signupPasswordHash",
+  "signupAccountType",
+  "signupFeatures",
+  "signupFocusPacks",
+  "signupTimezone",
+  "signupHeardAbout",
+  "signupHeardAboutDetail",
+  "signupRef",
+  "signupUtm",
+] as const;
 
 function isUniqueViolation(e: unknown): boolean {
   return (
@@ -94,6 +126,7 @@ function pendingFromMetadata(
   const timezone = isValidTimeZone(submittedTimezone)
     ? submittedTimezone
     : undefined;
+  const heardAbout = sanitizeHeardAbout(m.signupHeardAbout);
   if (!username || !email || !passwordHash) return null;
   return {
     name: name || `${firstName} ${lastName}`.trim() || email,
@@ -107,6 +140,10 @@ function pendingFromMetadata(
     features,
     focusPacks,
     ...(timezone ? { timezone } : {}),
+    heardAbout,
+    heardAboutDetail: heardAbout ? sanitizeDetail(m.signupHeardAboutDetail) : "",
+    referralCode: normalizeReferralCode(m.signupRef),
+    utm: sanitizeDetail(m.signupUtm, 200),
   };
 }
 
@@ -180,6 +217,9 @@ export async function materializeAccount(
   subscription: Stripe.Subscription,
 ): Promise<EnsureResult> {
   // 1. Organization (idempotent on the unique stripeCustomerId).
+  const referrer = pending.referralCode
+    ? await findReferrer(pending.referralCode).catch(() => null)
+    : null;
   let orgId: string;
   try {
     const org = await db.organization.create({
@@ -200,6 +240,11 @@ export async function materializeAccount(
         billingEmail: pending.email,
         stripeCustomerId: customerId,
         ...(pending.timezone ? { timezone: pending.timezone } : {}),
+        heardAbout: pending.heardAbout,
+        heardAboutDetail: pending.heardAboutDetail || null,
+        referralCodeUsed: pending.referralCode,
+        referredByOrgId: referrer?.id ?? null,
+        signupUtm: pending.utm || null,
       },
       select: { id: true },
     });
@@ -285,10 +330,28 @@ export async function materializeAccount(
     }),
   ]);
 
+  // 3c. Give the new account its own referral code to share.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      await db.organization.update({
+        where: { id: orgId },
+        data: { referralCode: generateReferralCode(pending.name) },
+      });
+      break;
+    } catch (e) {
+      if (isUniqueViolation(e)) continue; // code collision — try another
+      console.error("[signup] referral code error:", e);
+      break; // non-fatal: the settings page creates one later
+    }
+  }
+
   // 4. Best-effort: clear the pending signup (incl. the password hash) from
   //    Stripe now that it's persisted in our DB.
   try {
-    await getStripe().customers.update(customerId, { metadata: { orgId } });
+    // Stripe merges metadata, so each pending key must be blanked explicitly.
+    const cleared: Record<string, string> = { orgId };
+    for (const key of PENDING_METADATA_KEYS) cleared[key] = "";
+    await getStripe().customers.update(customerId, { metadata: cleared });
   } catch {
     /* non-fatal */
   }
@@ -305,6 +368,11 @@ export async function materializeAccount(
       accountType: pending.accountType,
       username: finalUsername,
       subscription,
+      heardAbout: [heardAboutLabel(pending.heardAbout), pending.heardAboutDetail]
+        .filter(Boolean)
+        .join(": "),
+      referredBy: referrer?.name ?? pending.referralCode ?? "",
+      utm: pending.utm,
     });
   } catch (e) {
     console.error("[signup] email error:", e);
@@ -334,6 +402,9 @@ async function sendSignupEmails(args: {
   accountType: string;
   username: string;
   subscription: Stripe.Subscription;
+  heardAbout: string;
+  referredBy: string;
+  utm: string;
 }): Promise<void> {
   const {
     orgId,
@@ -345,6 +416,9 @@ async function sendSignupEmails(args: {
     accountType,
     username,
     subscription,
+    heardAbout,
+    referredBy,
+    utm,
   } = args;
   const loginUrl = `${baseUrl()}/login`;
   const trialEnd = trialEndDate(subscription);
@@ -377,6 +451,9 @@ async function sendSignupEmails(args: {
         accountType,
         username,
         trialEnd,
+        heardAbout,
+        referredBy,
+        utm,
       }),
       replyTo: email,
     });
@@ -423,6 +500,9 @@ function ownerNotifyHtml(p: {
   accountType: string;
   username: string;
   trialEnd: Date | null;
+  heardAbout: string;
+  referredBy: string;
+  utm: string;
 }): string {
   const row = (label: string, value: string) =>
     value
@@ -442,6 +522,9 @@ function ownerNotifyHtml(p: {
       ${row("Account type", p.accountType)}
       ${row("Username", p.username)}
       ${row("Trial ends", p.trialEnd ? p.trialEnd.toLocaleDateString() : "")}
+      ${row("Heard about us", p.heardAbout)}
+      ${row("Referred by", p.referredBy)}
+      ${row("Link tags", p.utm)}
     </table>
     <p style="margin-top:20px;color:#a1a1aa;font-size:12px">Reply to this email to reach ${escapeHtml(p.email)} directly.</p>
   </div>`;
