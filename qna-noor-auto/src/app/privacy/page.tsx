@@ -66,6 +66,13 @@ export default function PrivacyPage() {
                 browser type, and usage needed to operate and secure the
                 Service.
               </li>
+              <li>
+                <strong>Website analytics</strong> — on our public website
+                (not inside your account), we may use Google Analytics to see
+                how visitors find and use our pages. It uses cookies; you can
+                block them in your browser or with Google&rsquo;s opt-out
+                add-on.
+              </li>
             </ul>
           </Section>
 
