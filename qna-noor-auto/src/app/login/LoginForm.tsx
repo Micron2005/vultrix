@@ -130,7 +130,7 @@ export function LoginForm({
       )}
       {suspended && (
         <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
-          This account is on hold. Please contact your manager.
+          This account is on hold. If you&apos;re the owner, call 571-320-9425 or email support@vultrix.net and we&apos;ll get you back in.
         </div>
       )}
       {elsewhere && (

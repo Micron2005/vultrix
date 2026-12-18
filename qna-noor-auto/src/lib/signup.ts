@@ -21,6 +21,7 @@ import {
   subscriptionGrantsAccess,
   TRIAL_DAYS,
 } from "@/lib/billing";
+import { subscriptionHasPaymentMethod } from "@/lib/trialCard";
 import { sanitizeFeatureKeys } from "@/lib/features";
 import { emailBrandHeader, sendEmail, escapeHtml } from "@/lib/email";
 import { APP_NAME, SALES_EMAIL, SUPPORT_EMAIL } from "@/lib/branding";
@@ -237,6 +238,7 @@ export async function materializeAccount(
             )
           : null,
         subscriptionStatus: subscription.status,
+        hasPaymentMethod: subscriptionHasPaymentMethod(subscription),
         billingEmail: pending.email,
         stripeCustomerId: customerId,
         ...(pending.timezone ? { timezone: pending.timezone } : {}),
@@ -429,7 +431,13 @@ async function sendSignupEmails(args: {
     orgId,
     to: email,
     subject: `Welcome to ${APP_NAME} 🔧`,
-    html: welcomeHtml({ name, username, loginUrl, trialEnd }),
+    html: welcomeHtml({
+      name,
+      username,
+      loginUrl,
+      trialEnd,
+      hasCard: subscriptionHasPaymentMethod(subscription),
+    }),
     replyTo: SUPPORT_EMAIL,
   });
 
@@ -465,9 +473,12 @@ function welcomeHtml(p: {
   username: string;
   loginUrl: string;
   trialEnd: Date | null;
+  hasCard: boolean;
 }): string {
-  const trialLine = p.trialEnd
+  const trialLine = p.trialEnd && p.hasCard
     ? `Your ${TRIAL_DAYS}-day free trial is active — you won't be charged until ${p.trialEnd.toLocaleDateString()}.`
+    : p.trialEnd
+    ? `Your ${TRIAL_DAYS}-day free trial is active until ${p.trialEnd.toLocaleDateString()}. No card is needed until then. Add one from the Billing page any time to keep your account after the trial.`
     : `Your subscription is active.`;
   return `
   <div style="max-width:560px;margin:0 auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">

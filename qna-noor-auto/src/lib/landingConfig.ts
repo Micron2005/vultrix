@@ -457,7 +457,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
     personalCustomTitle: "Make it yours",
     personalToggleLabel: "Add invoices & customers",
     personalAiNote: "The AI assistant is included on Personal when you connect your own OpenAI or Anthropic key — no add-on fee.",
-    trialNote: "{trialDays}-day free trial. You won't be charged until your trial ends. Billing is securely handled by Stripe.",
+    trialNote: "{trialDays}-day free trial. No credit card needed to start. Billing is securely handled by Stripe.",
   },
   comparison: {
     title: "{brand} vs. the old way",
@@ -471,7 +471,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
     title: "Frequently asked",
     items: [
       { q: "Is there a contract?", a: "No. Vultrix is month-to-month and you can cancel anytime from your billing portal — no calls, no hoops." },
-      { q: "How does the free trial work?", a: "You get {trialDays} days free. You won't be charged until the trial ends, and you can cancel before then at no cost." },
+      { q: "How does the free trial work?", a: "You get {trialDays} days free, and you don't need a credit card to start. Add a card before the trial ends to keep your account. If you don't, you pay nothing." },
       { q: "What does it cost?", a: "It depends on your account: an Auto Repair Shop is $35/month, a Business is $25/month, and a Personal account is $15/month. Personal accounts can add invoices & customers for $10/month. The Vultrix AI assistant is included on every account when you connect your own OpenAI/Anthropic key at no extra cost." },
       { q: "Can I switch from Identifix?", a: "Yes. Vultrix has an import page for Identifix Shop Management's CSV export that brings over customers, vehicles, and invoice history. Vultrix includes recalls, NHTSA owner complaints, and known fixes from real shops; it isn't an OEM wiring-diagram or repair-procedure database yet." },
       { q: "Which account type should I pick?", a: "Pick Auto Repair Shop for the full shop workflow (repair orders, VIN/parts lookup, technicians). Pick Business to run any other small business with invoices, inventory, and reports. Pick Personal to organize your own money, calendar, and notes." },
@@ -491,7 +491,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
     replyNote: "We usually reply within one business day",
     fallbackEmailNote: "Reach us through the form — we'll reply by email.",
     quickCtaTitle: "Ready to jump in?",
-    quickCtaBody: "Start your {trialDays}-day free trial — no card charged until it ends.",
+    quickCtaBody: "Start your {trialDays}-day free trial. No credit card needed.",
     quickCtaLabel: "Start free trial",
     form: {
       nameLabel: "Name", namePlaceholder: "Your name",

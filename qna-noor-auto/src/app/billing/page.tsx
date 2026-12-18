@@ -1,3 +1,4 @@
+import { needsCardBanner } from "@/lib/trialCard";
 import { redirect } from "next/navigation";
 import { Button, Card, CardHeader, PageHeader, Select } from "@/components/ui";
 import { SaveButton } from "@/components/SaveButton";
@@ -15,6 +16,7 @@ import { refreshConnectStatus } from "@/lib/connect";
 import { SALES_EMAIL } from "@/lib/branding";
 import {
   openBillingPortal,
+  startAddCard,
   restartOwnSubscription,
   startConnectOnboarding,
   openConnectDashboard,
@@ -50,7 +52,11 @@ export default async function BillingPage({
 
   // Returning from Stripe onboarding — pull the latest status so the page
   // immediately reflects whether the shop can now accept payments.
-  if (sp.connect === "return" && org.stripeConnectAccountId && billingConfigured()) {
+  if (
+    sp.connect === "return" &&
+    org.stripeConnectAccountId &&
+    billingConfigured()
+  ) {
     try {
       await refreshConnectStatus(org.id, org.stripeConnectAccountId);
       org = await db.organization.findUnique({ where: { id: user.orgId } });
@@ -116,13 +122,24 @@ export default async function BillingPage({
               Billing isn&apos;t set up on this server yet.
             </p>
           ) : hasSubscription ? (
-            <form action={openBillingPortal}>
-              <Button type="submit">Manage billing</Button>
-              <p className="mt-2 text-xs text-zinc-500">
-                Update your card, view invoices, or cancel. Opens Stripe&apos;s
-                secure billing portal.
-              </p>
-            </form>
+            <div className="space-y-4">
+              {needsCardBanner(org) && (
+                <form action={startAddCard}>
+                  <Button type="submit">Add a card</Button>
+                  <p className="mt-2 text-xs text-zinc-500">
+                    Your trial started without a card. Add one to keep your
+                    account after the trial. Nothing is charged before it ends.
+                  </p>
+                </form>
+              )}
+              <form action={openBillingPortal}>
+                <Button type="submit">Manage billing</Button>
+                <p className="mt-2 text-xs text-zinc-500">
+                  Update your card, view invoices, or cancel. Opens
+                  Stripe&apos;s secure billing portal.
+                </p>
+              </form>
+            </div>
           ) : (
             <p className="text-sm text-zinc-500">
               This business was set up by the platform owner and has no
@@ -173,13 +190,11 @@ export default async function BillingPage({
               </label>
               <Select name="invoices" defaultValue={hasInvoices ? "yes" : "no"}>
                 <option value="no">
-                  No — $
-                  {priceForAccount("PERSONAL", false)}
+                  No — ${priceForAccount("PERSONAL", false)}
                   /month
                 </option>
                 <option value="yes">
-                  Yes — $
-                  {priceForAccount("PERSONAL", true)}
+                  Yes — ${priceForAccount("PERSONAL", true)}
                   /month
                 </option>
               </Select>
@@ -250,51 +265,51 @@ export default async function BillingPage({
         <Card className="mt-6">
           <CardHeader title="Accept customer payments" />
           <div id="connect" className="p-4 space-y-4">
-          <p className="text-sm text-zinc-600">
-            Let customers pay your invoices and shop orders online by card. Money goes
-            straight to your own Stripe account and pays out to your bank — we
-            never hold it and take no cut.
-          </p>
-
-          {!billingConfigured() ? (
-            <p className="text-sm text-zinc-500">
-              Online payments aren&apos;t set up on this server yet.
+            <p className="text-sm text-zinc-600">
+              Let customers pay your invoices and shop orders online by card.
+              Money goes straight to your own Stripe account and pays out to
+              your bank — we never hold it and take no cut.
             </p>
-          ) : connectReady ? (
-            <>
-              <div className="rounded-md bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-800">
-                ✓ Active — a <strong>Pay</strong> button now appears on your
-                customers&apos; invoices.
-              </div>
-              <form action={openConnectDashboard}>
-                <Button type="submit" variant="secondary">
-                  View payouts &amp; payments
-                </Button>
+
+            {!billingConfigured() ? (
+              <p className="text-sm text-zinc-500">
+                Online payments aren&apos;t set up on this server yet.
+              </p>
+            ) : connectReady ? (
+              <>
+                <div className="rounded-md bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-800">
+                  ✓ Active — a <strong>Pay</strong> button now appears on your
+                  customers&apos; invoices.
+                </div>
+                <form action={openConnectDashboard}>
+                  <Button type="submit" variant="secondary">
+                    View payouts &amp; payments
+                  </Button>
+                  <p className="mt-2 text-xs text-zinc-500">
+                    Opens your Stripe dashboard to see payments, manage your
+                    bank account, and track payouts.
+                  </p>
+                </form>
+              </>
+            ) : connectStarted ? (
+              <>
+                <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
+                  Setup not finished — Stripe still needs a few details before
+                  you can accept payments.
+                </div>
+                <form action={startConnectOnboarding}>
+                  <Button type="submit">Finish payment setup</Button>
+                </form>
+              </>
+            ) : (
+              <form action={startConnectOnboarding}>
+                <Button type="submit">Set up payments</Button>
                 <p className="mt-2 text-xs text-zinc-500">
-                  Opens your Stripe dashboard to see payments, manage your bank
-                  account, and track payouts.
+                  Takes a few minutes. Stripe will ask for your business and
+                  bank details to deposit your customers&apos; payments.
                 </p>
               </form>
-            </>
-          ) : connectStarted ? (
-            <>
-              <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
-                Setup not finished — Stripe still needs a few details before you
-                can accept payments.
-              </div>
-              <form action={startConnectOnboarding}>
-                <Button type="submit">Finish payment setup</Button>
-              </form>
-            </>
-          ) : (
-            <form action={startConnectOnboarding}>
-              <Button type="submit">Set up payments</Button>
-              <p className="mt-2 text-xs text-zinc-500">
-                Takes a few minutes. Stripe will ask for your business and bank
-                details to deposit your customers&apos; payments.
-              </p>
-            </form>
-          )}
+            )}
           </div>
         </Card>
       )}

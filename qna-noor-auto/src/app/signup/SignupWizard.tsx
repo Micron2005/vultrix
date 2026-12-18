@@ -760,7 +760,7 @@ export function SignupWizard({
             </div>
             <p className="mt-3 text-center text-[11px] text-zinc-500">
               {trialDays > 0
-                ? `You won't be charged until your ${trialDays}-day trial ends. Cancel anytime.`
+                ? `No credit card needed for your ${trialDays}-day free trial. Cancel anytime.`
                 : "Cancel anytime."}
             </p>
           </form>
