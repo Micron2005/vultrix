@@ -185,6 +185,8 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname === "/robots.txt") return true;
   if (pathname === "/sitemap.xml") return true;
   if (pathname.startsWith("/for/")) return true;
+  // "We build your shop a website" offer, its terms and thank-you page.
+  if (pathname === "/websites" || pathname.startsWith("/websites/")) return true;
   if (pathname.startsWith("/brand/")) return true;
   // Marketing demo videos + posters in public/videos (landing and /for pages).
   if (pathname.startsWith("/videos/")) return true;

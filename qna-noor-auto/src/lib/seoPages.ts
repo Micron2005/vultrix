@@ -477,7 +477,7 @@ export function siteUrl(): string {
 }
 
 /** Public, indexable paths (besides the /for pages) for the sitemap. */
-export const PUBLIC_INDEXABLE_PATHS = ["/", "/signup", "/terms", "/privacy", "/accessibility", "/status"] as const;
+export const PUBLIC_INDEXABLE_PATHS = ["/", "/signup", "/terms", "/privacy", "/accessibility", "/status", "/websites", "/websites/terms"] as const;
 
 /** Paths crawlers should skip: private app pages and per-customer links. */
 export const ROBOTS_DISALLOW = [

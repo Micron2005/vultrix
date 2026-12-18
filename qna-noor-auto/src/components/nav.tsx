@@ -109,6 +109,7 @@ export function Nav({
         { href: "/admin/announcements", label: "Announcements" },
         { href: "/admin/email", label: "Email health" },
         { href: "/admin/leads", label: "Leads" },
+        { href: "/admin/websites", label: "Websites" },
         { href: "/admin/status", label: "Status page" },
         { href: "/admin/landing", label: "Customize site" },
         { href: "/admin/security", label: "Security" },
