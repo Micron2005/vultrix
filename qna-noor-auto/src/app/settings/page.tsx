@@ -69,6 +69,10 @@ import { saveVehicleIntelSharing } from "./vehicle-intel-actions";
 import { saveFocusPacks } from "./focus-actions";
 import { FOCUS_PACKS } from "@/lib/focusPacks";
 import { updateAnnouncementEmailPreference } from "./announcement-actions";
+import { ReferralLink } from "./ReferralLink";
+import { ensureReferralCode } from "@/lib/referralAccount";
+import { referralEarned, referralLink } from "@/lib/referral";
+import { DEMO_ORG_ID } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -216,6 +220,22 @@ export default async function SettingsPage({
   });
   const origin = await resolveOrigin();
   const intakeLink = intakeUrl(origin, orgId);
+  const showReferrals = user.role === "OWNER" && orgId !== DEMO_ORG_ID;
+  const referralCode = showReferrals ? await ensureReferralCode(orgId) : null;
+  const referredShops = showReferrals
+    ? await db.organization.findMany({
+        where: { referredByOrgId: orgId },
+        select: {
+          subscriptionStatus: true,
+          billingExempt: true,
+          referralRewardedAt: true,
+        },
+      })
+    : [];
+  const referralsPaying = referredShops.filter(referralEarned).length;
+  const referralsCredited = referredShops.filter(
+    (shop) => shop.referralRewardedAt,
+  ).length;
   const shopFees = showAutoSettings
     ? await db.shopFee.findMany({
         where: { orgId },
@@ -699,6 +719,26 @@ export default async function SettingsPage({
             </p>
             <SaveButton>Save weekly review settings</SaveButton>
           </form>
+        </Card>
+      )}
+
+      {showReferrals && referralCode && (
+        <Card className="mt-6 max-w-2xl">
+          <CardHeader title="Refer a shop, get a free month" />
+          <div className="space-y-3 p-6 text-sm">
+            <p className="text-zinc-600">
+              Share your link with another shop. When a shop that signs up
+              through it starts paying, you get a free month.
+            </p>
+            <ReferralLink url={referralLink(origin, referralCode)} />
+            <p className="text-xs text-zinc-500">
+              Your code is <span className="font-mono">{referralCode}</span>.{" "}
+              {referredShops.length === 0
+                ? "No shops have signed up with it yet."
+                : `${referredShops.length} signed up, ${referralsPaying} paying, ${referralsCredited} free ${referralsCredited === 1 ? "month" : "months"} credited.`}{" "}
+              Credits are for Vultrix service only and have no cash value.
+            </p>
+          </div>
         </Card>
       )}
 

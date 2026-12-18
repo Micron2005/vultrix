@@ -6,6 +6,7 @@ import { startSignup } from "./actions";
 import { sanitizeFeatureKeys } from "@/lib/features";
 import { FOCUS_PACKS, normalizeFocusPacks, type FocusPackId } from "@/lib/focusPacks";
 import { VultrixMark } from "@/components/VultrixMark";
+import { HEARD_ABOUT_OPTIONS, sanitizeHeardAbout } from "@/lib/referral";
 
 type SignupWizardProps = {
   brand: string;
@@ -17,6 +18,12 @@ type SignupWizardProps = {
   trialDays: number;
   error?: string;
   canceled?: string;
+  /** Normalized ?ref= code from the signup link ("" when none). */
+  referralCode: string;
+  /** The referring account's name when the code matched one. */
+  referrerName: string;
+  /** utm tags from the signup link, "source / medium / campaign". */
+  utm: string;
 };
 
 type AccountPath = "business" | "personal";
@@ -36,6 +43,10 @@ type PersistedSignupWizard = {
   username: string;
   agreed: boolean;
   focusPacks?: FocusPackId[];
+  heardAbout?: string;
+  heardAboutDetail?: string;
+  referralCode?: string;
+  utm?: string;
 };
 
 const SIGNUP_STORAGE_KEY = "vultrix_signup_wizard_v1";
@@ -56,6 +67,9 @@ export function SignupWizard({
   trialDays,
   error,
   canceled,
+  referralCode: referralCodeProp,
+  referrerName,
+  utm: utmProp,
 }: SignupWizardProps) {
   const [step, setStep] = useState(1);
   const [path, setPath] = useState<AccountPath | "">("");
@@ -72,6 +86,16 @@ export function SignupWizard({
   const [focusPacks, setFocusPacks] = useState<FocusPackId[]>([]);
   const [timezone, setTimezone] = useState("");
   const [stepError, setStepError] = useState("");
+  const [heardAbout, setHeardAbout] = useState(
+    referralCodeProp ? "referral" : "",
+  );
+  const [heardAboutDetail, setHeardAboutDetail] = useState(
+    referrerName,
+  );
+  // The link's ref/utm win; otherwise keep what this tab saw first (an error
+  // redirect back to /signup drops the query string).
+  const [referralCode, setReferralCode] = useState(referralCodeProp);
+  const [utm, setUtm] = useState(utmProp);
 
   useEffect(() => {
     let browserTimezone = "";
@@ -127,11 +151,22 @@ export function SignupWizard({
         if (typeof saved.username === "string") setUsername(saved.username);
         if (typeof saved.agreed === "boolean") setAgreed(saved.agreed);
         setFocusPacks(normalizeFocusPacks(saved.focusPacks));
+        if (!referralCodeProp) {
+          const savedHeard = sanitizeHeardAbout(saved.heardAbout);
+          if (savedHeard) setHeardAbout(savedHeard);
+          if (typeof saved.heardAboutDetail === "string") {
+            setHeardAboutDetail(saved.heardAboutDetail);
+          }
+          if (typeof saved.referralCode === "string") {
+            setReferralCode(saved.referralCode);
+          }
+        }
+        if (!utmProp && typeof saved.utm === "string") setUtm(saved.utm);
       });
     } catch {
       return;
     }
-  }, []);
+  }, [referralCodeProp, utmProp]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -148,6 +183,10 @@ export function SignupWizard({
       username,
       agreed,
       focusPacks,
+      heardAbout,
+      heardAboutDetail,
+      referralCode,
+      utm,
     };
     try {
       window.sessionStorage.setItem(
@@ -170,6 +209,10 @@ export function SignupWizard({
     username,
     agreed,
     focusPacks,
+    heardAbout,
+    heardAboutDetail,
+    referralCode,
+    utm,
   ]);
 
   const accountType =
@@ -295,6 +338,13 @@ export function SignupWizard({
             </div>
           </div>
 
+          {referrerName && (
+            <div className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+              {referrerName} sent you. Welcome!
+              {trialDays > 0 ? ` Your first ${trialDays} days are free.` : ""}
+            </div>
+          )}
+
           {step === 1 && (
             <div className="space-y-3">
               {(["business", "personal"] as const).map((value) => (
@@ -386,6 +436,47 @@ export function SignupWizard({
                   className={inputClass}
                 />
               </label>
+              <label className="block">
+                <span className="text-sm font-medium text-zinc-700">
+                  How did you hear about us?{" "}
+                  <span className="font-normal text-zinc-400">(optional)</span>
+                </span>
+                <select
+                  value={heardAbout}
+                  onChange={(event) => setHeardAbout(event.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Choose one</option>
+                  {HEARD_ABOUT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {heardAbout && (
+                <label className="block">
+                  <span className="text-sm font-medium text-zinc-700">
+                    {heardAbout === "referral"
+                      ? "Who sent you?"
+                      : heardAbout === "call"
+                        ? "Who called you?"
+                        : "Tell us a bit more"}{" "}
+                    <span className="font-normal text-zinc-400">(optional)</span>
+                  </span>
+                  <input
+                    value={heardAboutDetail}
+                    onChange={(event) => setHeardAboutDetail(event.target.value)}
+                    maxLength={120}
+                    placeholder={
+                      heardAbout === "referral"
+                        ? "Shop or person's name"
+                        : "e.g. which group, video, or site"
+                    }
+                    className={inputClass}
+                  />
+                </label>
+              )}
               <label className="block">
                 <span className="text-sm font-medium text-zinc-700">
                   Choose a username
@@ -589,6 +680,14 @@ export function SignupWizard({
             <input type="hidden" name="password" value={password} />
             <input type="hidden" name="agree" value={agreed ? "1" : ""} />
             <input type="hidden" name="accountType" value={accountType} />
+            <input type="hidden" name="heardAbout" value={heardAbout} />
+            <input
+              type="hidden"
+              name="heardAboutDetail"
+              value={heardAboutDetail}
+            />
+            <input type="hidden" name="ref" value={referralCode} />
+            <input type="hidden" name="utm" value={utm} />
             <input
               type="hidden"
               name="features"

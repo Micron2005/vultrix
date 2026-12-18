@@ -1289,6 +1289,22 @@ model Organization {
   stripeConnectChargesEnabled  Boolean  @default(false)
   stripeConnectDetailsSubmitted Boolean @default(false)
 
+  // --- Referrals and signup source -----------------------------------------
+  // This account's own share code (vultrix.net/signup?ref=CODE). Null until
+  // first needed; filled at signup or lazily on the settings page.
+  referralCode       String?   @unique
+  // The account whose referral link this one signed up through, if any.
+  referredByOrgId    String?
+  // The code as entered, kept even if it matched no account.
+  referralCodeUsed   String?
+  // When the platform owner applied the referrer's free month for this signup.
+  referralRewardedAt DateTime?
+  // "How did you hear about us?" answer (see HEARD_ABOUT_OPTIONS) + free text.
+  heardAbout         String?
+  heardAboutDetail   String?
+  // utm tags from the signup URL, "source / medium / campaign".
+  signupUtm          String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1352,6 +1368,7 @@ model Organization {
   announcementRecipients AnnouncementRecipient[]
 
   @@index([status])
+  @@index([referredByOrgId])
 }
 
 model Profile {

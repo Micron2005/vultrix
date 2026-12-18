@@ -9,6 +9,11 @@ import { resolvePriceId, TRIAL_DAYS } from "@/lib/billing";
 import { sanitizeFeatureKeys } from "@/lib/features";
 import { isValidTimeZone } from "@/lib/timezone";
 import { normalizeFocusPacks } from "@/lib/focusPacks";
+import {
+  normalizeReferralCode,
+  sanitizeDetail,
+  sanitizeHeardAbout,
+} from "@/lib/referral";
 
 function back(params: Record<string, string>): never {
   const qs = new URLSearchParams(params).toString();
@@ -75,6 +80,13 @@ export async function startSignup(formData: FormData) {
       : [];
   const displayName =
     accountType === "PERSONAL" ? `${firstName} ${lastName}`.trim() : name;
+  const heardAbout = sanitizeHeardAbout(formData.get("heardAbout"));
+  const heardAboutDetail = heardAbout
+    ? sanitizeDetail(formData.get("heardAboutDetail"))
+    : "";
+  const referralCode = normalizeReferralCode(formData.get("ref"));
+  // Already "source / medium / campaign" from the page; re-trim defensively.
+  const utm = sanitizeDetail(formData.get("utm"), 200);
 
   if (!agreed) {
     back({ error: "You must agree to the Terms of Service to continue." });
@@ -130,6 +142,10 @@ export async function startSignup(formData: FormData) {
       signupFeatures: features.join(","),
       signupFocusPacks: focusPacks.join(","),
       ...(timezone ? { signupTimezone: timezone } : {}),
+      ...(heardAbout ? { signupHeardAbout: heardAbout } : {}),
+      ...(heardAboutDetail ? { signupHeardAboutDetail: heardAboutDetail } : {}),
+      ...(referralCode ? { signupRef: referralCode } : {}),
+      ...(utm ? { signupUtm: utm } : {}),
     },
   });
 
