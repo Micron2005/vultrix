@@ -68,7 +68,10 @@ function senderDomain(): string {
 
 async function resendErrorName(response: Response): Promise<string | null> {
   try {
-    const body: unknown = await response.json();
+    const body: unknown = await withTimeout(
+      response.json(),
+      CHECK_TIMEOUT_MS,
+    );
     return body &&
       typeof body === "object" &&
       "name" in body &&
@@ -101,7 +104,10 @@ async function checkEmailUncached(): Promise<StatusCheck> {
       CHECK_TIMEOUT_MS,
     );
     if (!response.ok) {
-      const errorName = await resendErrorName(response);
+      // Only auth errors need the body; other statuses are already down.
+      const errorName = [400, 401, 403].includes(response.status)
+        ? await resendErrorName(response)
+        : null;
       // A valid send-only key gets 401 restricted_api_key on /domains.
       // An inactive key gets 403 restricted_api_key, and a deleted or
       // malformed key gets 400 validation_error: both mean sends will fail.
@@ -134,7 +140,10 @@ async function checkEmailUncached(): Promise<StatusCheck> {
       };
     }
 
-    const payload: unknown = await response.json();
+    const payload: unknown = await withTimeout(
+      response.json(),
+      CHECK_TIMEOUT_MS,
+    );
     const domains =
       payload &&
       typeof payload === "object" &&
