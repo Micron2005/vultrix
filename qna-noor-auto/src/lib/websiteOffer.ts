@@ -29,8 +29,12 @@ export const WEBSITE_STATUSES = [
 ] as const;
 export type WebsiteStatus = (typeof WEBSITE_STATUSES)[number];
 
-/** Statuses that hold one of the limited free slots. */
-export const SLOT_HOLDING_STATUSES: string[] = ["NEW", "BUILDING", "LIVE"];
+/**
+ * Statuses that hold one of the limited free slots. A new free request (NEW)
+ * doesn't hold one: a spot is taken only when an admin approves it (BUILDING),
+ * so anonymous form posts can't use up the free spots.
+ */
+export const SLOT_HOLDING_STATUSES: string[] = ["BUILDING", "LIVE"];
 
 export function promoSlotHolding(status: string): boolean {
   return SLOT_HOLDING_STATUSES.includes(status);

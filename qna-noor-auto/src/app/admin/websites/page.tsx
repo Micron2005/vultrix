@@ -30,7 +30,7 @@ export default async function AdminWebsitesPage({
     <div>
       <PageHeader
         title="Websites"
-        description={`Orders from /websites. ${paid} paid. Free spots left: ${freeSlotsLeft(promoTaken)}. For paid orders, give the shop a 365-day trial from Businesses once their account exists.`}
+        description={`Orders from /websites. ${paid} paid. Free spots left: ${freeSlotsLeft(promoTaken)}. Free requests take a spot only when you move them to BUILDING. For paid orders, give the shop a 365-day trial from Businesses once their account exists.`}
       />
       {sp.saved && (
         <div className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
@@ -39,7 +39,11 @@ export default async function AdminWebsitesPage({
       )}
       {sp.error && (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Couldn&apos;t save that change.
+          {sp.error === "full"
+            ? "All free spots are taken. Decline or cancel another free site first."
+            : sp.error === "stale"
+              ? "Notes saved, but the status changed meanwhile (for example a payment came in). Check it and try again."
+              : "Couldn't save that change."}
         </div>
       )}
       <Card>
@@ -84,6 +88,7 @@ export default async function AdminWebsitesPage({
                 {o.notes && <div className="whitespace-pre-wrap">Notes: {o.notes}</div>}
                 <form action={updateWebsiteOrder} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={o.id} />
+                  <input type="hidden" name="shownStatus" value={o.status} />
                   <Select name="status" defaultValue={o.status} aria-label="Status">
                     {WEBSITE_STATUSES.map((s) => (
                       <option key={s} value={s}>

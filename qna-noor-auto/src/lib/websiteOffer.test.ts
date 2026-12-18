@@ -61,8 +61,9 @@ test("free slots never go negative", () => {
   assert.equal(freeSlotsLeft(9), 0);
 });
 
-test("declined and canceled promos free their slot", () => {
-  assert.equal(promoSlotHolding("NEW"), true);
+test("only approved promos hold a slot", () => {
+  assert.equal(promoSlotHolding("NEW"), false);
+  assert.equal(promoSlotHolding("BUILDING"), true);
   assert.equal(promoSlotHolding("LIVE"), true);
   assert.equal(promoSlotHolding("DECLINED"), false);
   assert.equal(promoSlotHolding("CANCELED"), false);

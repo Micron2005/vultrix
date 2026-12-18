@@ -75,6 +75,9 @@ export async function POST(req: Request) {
   const origin = baseUrl(req);
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
+    // Cards only: delayed methods (bank debits) would complete the session
+    // before the money settles, and this flow only records paid sessions.
+    payment_method_types: ["card"],
     customer_email: input.email,
     line_items: [
       {
