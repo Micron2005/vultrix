@@ -20,6 +20,7 @@ import {
   Star, Heart, Zap, Target, Sparkles,
 } from "lucide-react";
 import VultrixAssistant from "./VultrixAssistant";
+import VoiceAgentWidget from "./VoiceAgentWidget";
 import { VultrixMark } from "../VultrixMark";
 
 const LandingConfigContext = createContext(DEFAULT_LANDING_CONFIG);
@@ -1506,6 +1507,7 @@ export default function VultrixLanding({ trialDays = SITE.trialDays, config = DE
         shopUrl={cfg.site.shopUrl}
         signupUrl={URLS.signup}
         />
+        <VoiceAgentWidget />
       </div>
     </LandingConfigContext.Provider>
   );

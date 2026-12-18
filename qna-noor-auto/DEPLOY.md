@@ -231,6 +231,8 @@ need a subscription).
 | `SALES_ASSISTANT_ENABLED` | *(optional)* `1` lets the website chat answer with Claude (`/api/sales-chat`). Off by default; the chat uses its built-in answers when off or on any error | you pick |
 | `SALES_ASSISTANT_ANTHROPIC_KEY` | Anthropic API key for the website chat. Set a monthly spend limit on it in the Anthropic Console | https://console.anthropic.com |
 | `SALES_ASSISTANT_MODEL` | *(optional)* model id, default `claude-opus-5-5` | you pick |
+| `NEXT_PUBLIC_VOICE_AGENT` | *(optional)* `0` hides the "Talk to us" ElevenLabs voice widget on the landing and `/for/*` pages. On by default. Inbound only: never point this agent at outbound calls (TCPA). Prompt source: `src/lib/voiceAgent.ts`; call limits (5 min, 40/day, 2 at once) and the vultrix.net origin allowlist are set on the agent in ElevenLabs | you pick |
+| `NEXT_PUBLIC_ELEVENLABS_AGENT_ID` | *(optional)* use a different ElevenLabs agent for the voice widget | ElevenLabs → Agents |
 | `SALES_ASSISTANT_DAILY_CAP` | *(optional)* best-effort per-instance daily message cap, default `500` | you pick |
 | `NEXT_PUBLIC_BASE_URL` | *(optional)* canonical site URL for Stripe redirects; auto-derived from the request if unset | e.g. `https://yourdomain.com` |
 
