@@ -34,7 +34,7 @@ test("trial answers say no card is needed", () => {
 });
 
 test("asking for a person opens the contact form", () => {
-  for (const q of ["Talk to a human", "can someone call me", "I want a callback"]) {
+  for (const q of ["Talk to a human", "can someone call me", "I want a callback", "Can you connect me with someone?"]) {
     assert.equal(reply(q).action, "capture", q);
   }
 });
@@ -58,4 +58,12 @@ test("never claims customers, reviews or a callback time", () => {
     "reports", "reminders", "phone", "stripe", "ai", "random question about taxes",
   ].map((q) => reply(q).text).join(" ");
   assert.doesNotMatch(all, /\d+\s*(shops|customers|users)\b|reviews|testimonial|same day|texting/i);
+});
+
+test("questions about the shop's own customers get product answers", () => {
+  const call = reply("Can my customers call me from the estimate?");
+  assert.notEqual(call.action, "capture");
+  const pay = reply("Can customers pay by credit card?");
+  assert.match(pay.text, /card payment through Stripe/);
+  assert.doesNotMatch(pay.text, /free trial/);
 });

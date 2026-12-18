@@ -37,13 +37,19 @@ export function assistantReply(raw: string, cfg: AssistantConfig): AssistantRepl
   const has = (...ws: string[]) => hasWords(raw, ...ws);
   const p = cfg.pricing;
 
-  if (has("human", "real person", "talk to someone", "talk to a person", "speak to", "sales rep", "rep", "callback", "call back", "call me", "contact"))
+  // "Can my customers call me from the estimate?" is a product question, not a
+  // request for the Vultrix team.
+  const aboutTheirCustomers = has("customer", "customers", "client", "clients");
+  if (
+    has("human", "real person", "talk to someone", "talk to a person", "speak to", "sales rep", "rep", "contact", "connect me", "connect with someone", "put me in touch") ||
+    (has("callback", "call back", "call me") && !aboutTheirCustomers)
+  )
     return { action: "capture", text: `Happy to connect you with the ${cfg.brand} team. Leave your name and email below and they'll get back to you.` };
 
   if (has("price", "prices", "pricing", "cost", "costs", "how much", "$", "monthly", "per month", "fee", "fees", "expensive", "cheap", "afford", "subscription", "plan", "plans"))
     return { text: `One plan per account type, billed monthly with no contract: an Auto Repair Shop is $${p.auto}/mo, a Business is $${p.business}/mo, and a Personal account is $${p.personalBase}/mo (invoices and customers are a $${p.invoicesAddon}/mo add-on). Every plan starts with a ${cfg.trialDays}-day free trial, and no credit card is needed to start.`, quick: ["Free trial", "Live demo", "Talk to a human"] };
 
-  if (has("credit card", "card", "trial", "free", "try it", "try", "test it"))
+  if (has("trial", "free", "try it", "try", "test it", "need a card", "need a credit card", "card to start", "card to sign up", "card upfront", "card up front", "card required", "require a card"))
     return { text: `Every plan starts with a ${cfg.trialDays}-day free trial. No credit card is needed to start; you add one before the trial ends to keep the account. Tap Sign up at the top to start.`, quick: ["Pricing", "Live demo", "Talk to a human"] };
 
   if (has("demo", "sample", "see it", "look around"))
@@ -58,7 +64,7 @@ export function assistantReply(raw: string, cfg: AssistantConfig): AssistantRepl
   if (has("wiring", "diagram", "diagrams", "oem", "repair procedure", "repair procedures", "alldata", "mitchell"))
     return { text: `${cfg.brand} is shop management software with vehicle intel (recalls, NHTSA complaints and known fixes from your own repair orders). Wiring diagrams and OEM repair procedures aren't included today, because that data is licensed.`, quick: ["Features", "Pricing"] };
 
-  if (has("invoice", "invoices", "estimate", "estimates", "quote", "repair order", "repair orders", "work order", "ro", "ros", "approval", "approve", "billing", "paid", "payment", "deposit"))
+  if (has("invoice", "invoices", "estimate", "estimates", "quote", "repair order", "repair orders", "work order", "ro", "ros", "approval", "approve", "billing", "pay", "paid", "payment", "payments", "deposit", "card", "credit card"))
     return { text: "Build an estimate, send the customer one link, and they approve or decline each job and sign from their phone. That same link takes card payment through Stripe, including a deposit, and invoices go out as clean PDFs.", quick: ["Pricing", "Live demo", "Talk to a human"] };
 
   if (has("part", "parts", "inventory", "stock", "supplier", "suppliers"))
