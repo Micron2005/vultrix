@@ -156,6 +156,14 @@ export async function startSignup(formData: FormData) {
     // Card only: disables Stripe Link's one-click flow (the "confirm it's you"
     // SMS step) so every customer just enters their card details directly.
     payment_method_types: ["card"],
+    // No card needed to start the free trial. Stripe only asks for one when
+    // something is due today (no trial configured). The owner adds a card from
+    // the in-app banner / Billing page before the trial ends; if they don't,
+    // the trial-end invoice goes unpaid and the normal past-due grace period
+    // and suspension apply.
+    ...(TRIAL_DAYS > 0
+      ? { payment_method_collection: "if_required" as const }
+      : {}),
     line_items: [{ price: priceId, quantity: 1 }],
     // Let customers enter a discount/promo code at checkout. Create coupons +
     // promotion codes in the Stripe dashboard whenever you want to run a deal —
@@ -163,6 +171,15 @@ export async function startSignup(formData: FormData) {
     allow_promotion_codes: true,
     subscription_data: {
       trial_period_days: TRIAL_DAYS > 0 ? TRIAL_DAYS : undefined,
+      ...(TRIAL_DAYS > 0
+        ? {
+            trial_settings: {
+              end_behavior: {
+                missing_payment_method: "create_invoice" as const,
+              },
+            },
+          }
+        : {}),
       metadata: { pendingSignup: "1" },
     },
     metadata: { pendingSignup: "1" },

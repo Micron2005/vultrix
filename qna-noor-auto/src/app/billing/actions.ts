@@ -39,6 +39,39 @@ async function baseUrl(): Promise<string> {
 }
 
 /**
+ * Add a card to an account whose trial started without one. Sends the owner to
+ * Stripe Checkout in setup mode (nothing is charged); /api/billing/card-added
+ * makes it the default when they come back.
+ */
+export async function startAddCard() {
+  const user = await requireUser();
+  if (user.role !== "OWNER" && user.role !== "ADMIN") back({ error: "Not allowed." });
+  if (!user.orgId) back({ error: "No business on this account." });
+  if (!billingConfigured()) back({ error: "Billing isn't configured." });
+
+  const org = await db.organization.findUnique({ where: { id: user.orgId } });
+  if (org?.billingExempt) {
+    back({ error: "This is a free account — there's nothing to bill." });
+  }
+  if (!org?.stripeCustomerId) {
+    back({ error: "No subscription on file for this business." });
+  }
+
+  const root = await baseUrl();
+  const session = await getStripe().checkout.sessions.create({
+    mode: "setup",
+    customer: org.stripeCustomerId,
+    currency: "usd",
+    payment_method_types: ["card"],
+    metadata: { kind: "add_card", orgId: org.id },
+    success_url: `${root}/api/billing/card-added?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${root}/billing`,
+  });
+  if (!session.url) back({ error: "Couldn't open the card form. Try again." });
+  redirect(session.url);
+}
+
+/**
  * Open the Stripe Billing Portal so the business owner can update their card,
  * view invoices, or cancel. Owners/admins only; Stripe hosts the secure page.
  */

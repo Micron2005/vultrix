@@ -24,7 +24,14 @@ type SignupWizardProps = {
   referrerName: string;
   /** utm tags from the signup link, "source / medium / campaign". */
   utm: string;
+  /**
+   * ?type= from the link. "auto" skips the Business/Personal and industry
+   * questions so an auto shop goes straight from its details to payment.
+   */
+  preset?: SignupPreset;
 };
+
+export type SignupPreset = "auto" | "business" | "personal" | "";
 
 type AccountPath = "business" | "personal";
 type Industry = "auto" | "other" | "";
@@ -70,10 +77,16 @@ export function SignupWizard({
   referralCode: referralCodeProp,
   referrerName,
   utm: utmProp,
+  preset = "",
 }: SignupWizardProps) {
-  const [step, setStep] = useState(1);
-  const [path, setPath] = useState<AccountPath | "">("");
-  const [industry, setIndustry] = useState<Industry>("");
+  const [step, setStep] = useState(preset ? 2 : 1);
+  const [path, setPath] = useState<AccountPath | "">(
+    preset === "personal" ? "personal" : preset ? "business" : "",
+  );
+  const [industry, setIndustry] = useState<Industry>(
+    preset === "auto" ? "auto" : preset === "business" ? "other" : "",
+  );
+  const autoShortcut = preset === "auto";
   const [invoiceChoice, setInvoiceChoice] = useState<"yes" | "no" | "">("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -130,12 +143,14 @@ export function SignupWizard({
           // with no way forward. Cap the restored step at 2 — every other field
           // and choice is restored below, so the customer only re-enters their
           // password and breezes through the rest.
-          setStep(Math.min(saved.step, 2));
+          if (!preset) setStep(Math.min(saved.step, 2));
         }
-        if (saved.path === "business" || saved.path === "personal") {
+        // A ?type= link decides the account type; don't let an older tab's
+        // saved choice override it.
+        if (!preset && (saved.path === "business" || saved.path === "personal")) {
           setPath(saved.path);
         }
-        if (saved.industry === "auto" || saved.industry === "other") {
+        if (!preset && (saved.industry === "auto" || saved.industry === "other")) {
           setIndustry(saved.industry);
         }
         if (saved.invoiceChoice === "yes" || saved.invoiceChoice === "no") {
@@ -166,7 +181,7 @@ export function SignupWizard({
     } catch {
       return;
     }
-  }, [referralCodeProp, utmProp]);
+  }, [referralCodeProp, utmProp, preset]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -279,7 +294,7 @@ export function SignupWizard({
     setStepError("");
     if (step === 4) setStep(3);
     else if (step === 3) setStep(2);
-    else if (step === 2) setStep(1);
+    else if (step === 2 && !autoShortcut) setStep(1);
   }
 
   function setInvoices(value: "yes" | "no") {
@@ -321,11 +336,14 @@ export function SignupWizard({
           <div className="mb-5 flex items-center justify-between">
             <div>
               <div className="text-xs font-medium uppercase tracking-wide text-zinc-400">
-                Step {step}
+                {autoShortcut ? "Auto repair shop" : `Step ${step}`}
               </div>
               <h1 className="mt-1 text-lg font-semibold text-zinc-900">
                 {step === 1 && `What are you using ${brand} for?`}
-                {step === 2 && "Tell us about yourself"}
+                {step === 2 &&
+                  (autoShortcut
+                    ? "Start your free trial"
+                    : "Tell us about yourself")}
                 {step === 3 &&
                   (path === "personal"
                     ? "What do you do?"
@@ -333,9 +351,9 @@ export function SignupWizard({
                 {step === 4 && "Do you need to create invoices?"}
               </h1>
             </div>
-            <div className="text-xs text-zinc-400">
-              1–4
-            </div>
+            {!autoShortcut && (
+              <div className="text-xs text-zinc-400">1–4</div>
+            )}
           </div>
 
           {referrerName && (
@@ -401,7 +419,7 @@ export function SignupWizard({
               {path === "business" && (
                 <label className="block">
                   <span className="text-sm font-medium text-zinc-700">
-                    Business name
+                    {autoShortcut ? "Shop name" : "Business name"}
                   </span>
                   <input
                     value={businessName}
@@ -699,7 +717,7 @@ export function SignupWizard({
               value={focusPacks.join(",")}
             />
             <div className="flex gap-3">
-              {step > 1 && (
+              {step > 1 && !(autoShortcut && step === 2) && (
                 <button
                   type="button"
                   onClick={back}
@@ -708,7 +726,7 @@ export function SignupWizard({
                   Back
                 </button>
               )}
-              {step === 3 &&
+              {(step === 3 || (autoShortcut && step === 2)) &&
               path === "business" &&
               (industry === "auto" || industry === "other") ? (
                 <button
@@ -742,7 +760,7 @@ export function SignupWizard({
             </div>
             <p className="mt-3 text-center text-[11px] text-zinc-500">
               {trialDays > 0
-                ? `You won't be charged until your ${trialDays}-day trial ends. Cancel anytime.`
+                ? `No credit card needed for your ${trialDays}-day free trial. Cancel anytime.`
                 : "Cancel anytime."}
             </p>
           </form>

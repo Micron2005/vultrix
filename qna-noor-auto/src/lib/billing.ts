@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { db } from "./db";
 import { getStripe } from "./stripe";
+import { subscriptionHasPaymentMethod } from "./trialCard";
 import {
   isMusicAddonItem,
   musicAddonLookupKey,
@@ -308,6 +309,7 @@ export async function syncSubscriptionToOrg(
     currentPeriodEnd: Date | null;
     trialEndsAt: Date | null;
     musicAddon: boolean;
+    hasPaymentMethod?: boolean;
     pastDueSince?: Date | null;
     status?: string;
   } = {
@@ -319,6 +321,10 @@ export async function syncSubscriptionToOrg(
       !subscriptionIsDead(status) &&
       (sub.items?.data ?? []).some(isMusicAddonItem),
   };
+
+  // Only ever flip this on here: a card can also live on the customer (added
+  // through /billing or the portal), which the subscription doesn't show.
+  if (subscriptionHasPaymentMethod(sub)) data.hasPaymentMethod = true;
 
   if (grantsAccess) {
     data.pastDueSince = null;

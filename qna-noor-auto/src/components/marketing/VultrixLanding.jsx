@@ -68,6 +68,7 @@ const PRICING = {
 const URLS = {
   signup: "/signup", // internal Next routes (this runs ON vultrix.net)
   login: "/login",
+  signupAuto: "/signup?type=auto", // skips the account-type questions
   demo: "/demo", // live, self-resetting demo sandbox
   terms: "/terms",
   privacy: "/privacy",
@@ -183,7 +184,7 @@ const STATS = [
 const COMPARISON = {
   oldWay: [
     "Juggling several subscriptions and logins",
-    "Paying $150–$400+ every month",
+    "Paying for features you never use",
     "Clunky, dated screens that fight you",
     "Your data locked in — hard to leave",
     "Phone tag to get an estimate approved",
@@ -242,7 +243,7 @@ const PLANS = [
     icon: Store,
     name: "Business",
     monthly: PRICING.business,
-    badge: "Most popular",
+    badge: "Any small business",
     highlight: true,
     tagline: "Run any small business your way — turn off the auto-specific parts and keep what fits.",
     cta: "Start free trial",
@@ -278,7 +279,7 @@ const PLANS = [
 
 const FAQS = [
   { q: "Is there a contract?", a: "No. Vultrix is month-to-month and you can cancel anytime from your billing portal — no calls, no hoops." },
-  { q: "How does the free trial work?", a: "You get 30 days free. You won't be charged until the trial ends, and you can cancel before then at no cost." },
+  { q: "How does the free trial work?", a: "You get 30 days free, and you don't need a credit card to start. Add a card before the trial ends to keep your account. If you don't, you pay nothing." },
   { q: "What does it cost?", a: "It depends on your account: an Auto Repair Shop is $35/month, a Business is $25/month, and a Personal account is $15/month. Personal accounts can add invoices & customers for $10/month. The Vultrix AI assistant is included on every account when you connect your own OpenAI/Anthropic key at no extra cost." },
   { q: "Which account type should I pick?", a: "Pick Auto Repair Shop for the full shop workflow (repair orders, VIN/parts lookup, technicians). Pick Business to run any other small business with invoices, inventory, and reports. Pick Personal to organize your own money, calendar, and notes." },
   { q: "How does the AI assistant work?", a: "It's a built-in voice & chat assistant that can add calendar events, take notes, and answer questions for any account. Connect your own OpenAI or Anthropic key at no extra cost." },
@@ -411,7 +412,7 @@ const DashboardMock = () => (
     <div className="flex h-[360px] text-left">
       <aside className="hidden sm:flex flex-col w-40 shrink-0 border-r border-zinc-200 bg-zinc-50/60 p-2 gap-0.5">
         <div className="px-2 py-2">
-          <div className="text-[11px] font-bold text-zinc-900 leading-tight">QNA / Noor Auto</div>
+          <div className="text-[11px] font-bold text-zinc-900 leading-tight">Your Shop</div>
           <div className="text-[9px] text-zinc-500">owner</div>
         </div>
         {sideItems.map((s) => (
@@ -740,6 +741,7 @@ const Hero = ({ trialDays }) => {
           </p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3">
             <a href={URLS.signup} className={`${btnBase} h-12 px-6 bg-[var(--vx-accent)] text-[var(--vx-accent-fg)] hover:bg-[color-mix(in_srgb,var(--vx-accent)_85%,black)] text-base`}>{text(hero.ctaLabel, cfg, trialDays)} <ArrowRight className="ml-2 h-4 w-4" /></a>
+            <a href={URLS.demo} data-testid="hero-demo" className={`${btnBase} h-12 px-6 border border-white/25 text-white hover:bg-white/10 text-base`}>Try the live demo</a>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-400">
             {hero.showFromPrice && <span className="font-semibold text-white">Plans from ${PRICING.startingPrice}/mo</span>}
@@ -1178,7 +1180,7 @@ const Pricing = ({ trialDays }) => {
                   )}
 
                   <a
-                    href={URLS.signup}
+                    href={p.id === "auto" ? URLS.signupAuto : p.id === "business" ? `${URLS.signup}?type=business` : p.id === "personal" ? `${URLS.signup}?type=personal` : URLS.signup}
                     data-testid={`pricing-cta-${p.id}`}
                     className={`${btnBase} mt-6 w-full h-12 ${p.highlight ? "bg-amber-500 text-zinc-950 hover:bg-amber-400" : "bg-[var(--vx-accent)] text-[var(--vx-accent-fg)] hover:bg-[color-mix(in_srgb,var(--vx-accent)_85%,black)]"}`}
                   >

@@ -1,3 +1,4 @@
+import { applyAddCardSession } from "@/lib/addCard";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { db } from "@/lib/db";
@@ -79,6 +80,11 @@ export async function POST(req: Request) {
         } else {
           await recordOnlinePayment(session);
         }
+        break;
+      }
+      if (session.mode === "setup") {
+        // "Add a card" from a no-card trial (see startAddCard).
+        await applyAddCardSession(session);
         break;
       }
       const customerId =

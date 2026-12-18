@@ -3,6 +3,8 @@ import { cookies, headers } from "next/headers";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { DemoBanner } from "@/components/DemoBanner";
+import { TrialCardBanner } from "@/components/TrialCardBanner";
+import { needsCardBanner } from "@/lib/trialCard";
 import { getCurrentUser, canManageUsers } from "@/lib/session";
 import { canViewFinancials } from "@/lib/permissions";
 import { isDemoOrg } from "@/lib/demo";
@@ -108,7 +110,14 @@ export default async function RootLayout({
     user.orgId
       ? db.organization.findUnique({
           where: { id: user.orgId },
-          select: { uiDefaults: true, navDefault: true },
+          select: {
+            uiDefaults: true,
+            navDefault: true,
+            billingExempt: true,
+            hasPaymentMethod: true,
+            subscriptionStatus: true,
+            trialEndsAt: true,
+          },
         })
       : Promise.resolve(null),
   ]);
@@ -174,6 +183,15 @@ export default async function RootLayout({
           />
           <main className="flex-1 min-w-0 overflow-auto pt-14 lg:pt-0 print:pl-0">
             {isDemoOrg(user.orgId) && <DemoBanner />}
+            {organization &&
+              !isDemoOrg(user.orgId) &&
+              (user.role === "OWNER" || user.role === "ADMIN") &&
+              needsCardBanner(organization) && (
+                <TrialCardBanner
+                  trialEndsAt={organization.trialEndsAt}
+                  pastDue={organization.subscriptionStatus !== "trialing"}
+                />
+              )}
             <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
               {children}
             </div>

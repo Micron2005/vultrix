@@ -55,7 +55,13 @@ export default async function SeoLandingPage({
   if (!page) notFound();
 
   const price = priceForAccount(page.account, page.account !== "PERSONAL");
-  const signupHref = `/signup?utm_source=seo&utm_medium=organic&utm_campaign=${page.slug}`;
+  const typeParam =
+    page.account === "AUTO_SHOP"
+      ? "type=auto&"
+      : page.account === "BUSINESS"
+        ? "type=business&"
+        : "type=personal&";
+  const signupHref = `/signup?${typeParam}utm_source=seo&utm_medium=organic&utm_campaign=${page.slug}`;
   const related = SEO_PAGES.filter((other) => other.slug !== page.slug);
 
   // Structured data so search engines can show price and FAQ rich results.
