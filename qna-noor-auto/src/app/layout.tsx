@@ -23,7 +23,7 @@ import {
 } from "@/lib/appearanceCookie";
 import { resolveNavLayout } from "@/lib/navLayout";
 import GoogleAnalytics from "@/components/marketing/GoogleAnalytics";
-import { googleSiteVerification } from "@/lib/siteAnalytics";
+import { googleSiteVerification, isAnalyticsPath } from "@/lib/siteAnalytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -74,7 +74,7 @@ export default async function RootLayout({
       <html lang="en" className={dark ? "dark h-full" : "h-full"}>
         <body className="min-h-full bg-zinc-50 text-zinc-900 antialiased">
           {children}
-          <GoogleAnalytics />
+          {isAnalyticsPath(pathname) && <GoogleAnalytics />}
         </body>
       </html>
     );

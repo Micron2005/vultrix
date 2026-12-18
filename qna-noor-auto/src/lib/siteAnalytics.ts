@@ -16,3 +16,13 @@ export function googleSiteVerification(raw = process.env.GOOGLE_SITE_VERIFICATIO
   const token = raw?.trim();
   return token && /^[A-Za-z0-9_-]{10,100}$/.test(token) ? token : undefined;
 }
+
+// Marketing pages only. Customer portal links (/p/<token>, /e/, /b/ and the
+// rest) carry access tokens in the URL, so analytics must never load there.
+const ANALYTICS_EXACT_PATHS = new Set(["/", "/home", "/signup", "/terms", "/privacy", "/status"]);
+
+/** True when GA may load on this path. */
+export function isAnalyticsPath(pathname: string): boolean {
+  if (ANALYTICS_EXACT_PATHS.has(pathname)) return true;
+  return /^\/for\/[a-z0-9-]+$/.test(pathname);
+}
