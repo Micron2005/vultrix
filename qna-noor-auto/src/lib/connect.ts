@@ -92,6 +92,15 @@ export async function refreshConnectStatus(
 }
 
 /**
+ * Advisory-lock key for recording one online payment on one repair order. Both
+ * fulfillment paths (webhook and success redirect) derive the same key for the
+ * same charge, so they serialize on it.
+ */
+export function onlinePaymentLockKey(repairOrderId: string, reference: string): string {
+  return `online-payment:${repairOrderId}:${reference}`;
+}
+
+/**
  * Apply a single online card payment to one repair order, idempotently. The
  * `reference` is the dedupe key (the PaymentIntent id, optionally suffixed with
  * the RO id for bulk payments) so a payment is never double-recorded. Auto-flips
@@ -106,39 +115,49 @@ async function applyOnlinePayment(
 ): Promise<void> {
   if (amount <= 0) return;
 
-  // Dedupe: skip if this payment was already recorded.
-  const existing = await db.payment.findFirst({
-    where: { repairOrderId, reference },
-    select: { id: true },
-  });
-  if (existing) return;
+  // The webhook and the customer's success redirect can both arrive for the
+  // same checkout at nearly the same moment. Take a per-(RO, reference)
+  // transaction lock so the dedupe check and the insert run as one step and
+  // only one of them records the payment.
+  const ro = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${onlinePaymentLockKey(repairOrderId, reference)}, 0))`;
 
-  // Make sure the RO actually belongs to this org before touching it.
-  const ro = await db.repairOrder.findFirst({
-    where: { id: repairOrderId, orgId },
-    select: {
-      id: true,
-      roNumber: true,
-      status: true,
-      invoicedAt: true,
-      customer: {
-        select: { firstName: true, lastName: true, companyName: true },
+    // Dedupe: skip if this payment was already recorded.
+    const existing = await tx.payment.findFirst({
+      where: { repairOrderId, reference },
+      select: { id: true },
+    });
+    if (existing) return null;
+
+    // Make sure the RO actually belongs to this org before touching it.
+    const found = await tx.repairOrder.findFirst({
+      where: { id: repairOrderId, orgId, deletedAt: null },
+      select: {
+        id: true,
+        roNumber: true,
+        status: true,
+        invoicedAt: true,
+        customer: {
+          select: { firstName: true, lastName: true, companyName: true },
+        },
       },
-    },
+    });
+    if (!found) return null;
+
+    await tx.payment.create({
+      data: {
+        orgId,
+        repairOrderId,
+        amount,
+        method: "CARD",
+        reference,
+        note: opts.note,
+        isDeposit: opts.deposit,
+      },
+    });
+    return found;
   });
   if (!ro) return;
-
-  await db.payment.create({
-    data: {
-      orgId,
-      repairOrderId,
-      amount,
-      method: "CARD",
-      reference,
-      note: opts.note,
-      isDeposit: opts.deposit,
-    },
-  });
   await notify({
     orgId,
     kind: opts.deposit ? "deposit" : "payment",

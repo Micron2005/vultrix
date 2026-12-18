@@ -108,7 +108,11 @@ export async function POST(req: Request) {
     case "account.updated": {
       // A shop's connected account changed (e.g. finished onboarding) — mirror
       // its capability status so the customer Pay button shows/hides correctly.
-      const account = event.data.object as Stripe.Account;
+      // Stripe doesn't guarantee delivery order, so an older snapshot can land
+      // after a newer one. Read the account's current state from Stripe
+      // instead of trusting the event payload.
+      const snapshot = event.data.object as Stripe.Account;
+      const account = await stripe.accounts.retrieve(snapshot.id);
       await db.organization.updateMany({
         where: { stripeConnectAccountId: account.id },
         data: {
