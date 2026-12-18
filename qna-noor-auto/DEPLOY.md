@@ -226,6 +226,8 @@ need a subscription).
 | `BILLING_PRICE_USD` | *(optional)* monthly price in dollars (default `35`) | you pick |
 | `BILLING_TRIAL_DAYS` | *(optional)* free-trial length in days (default `14`) | you pick |
 | `BILLING_GRACE_DAYS` | *(optional)* days unpaid before auto-suspend (default `3`) | you pick |
+| `LEAD_FOLLOWUP_ENABLED` | *(optional)* `1` turns on the instant reply to website leads and the 3-email nurture series for leads who ticked the marketing opt-in (sent by the daily reminders cron). Off by default | you pick |
+| `MARKETING_POSTAL_ADDRESS` | Required for nurture emails (CAN-SPAM): the business postal address printed in each marketing email's footer. Nurture won't send without it | your business address |
 | `NEXT_PUBLIC_BASE_URL` | *(optional)* canonical site URL for Stripe redirects; auto-derived from the request if unset | e.g. `https://yourdomain.com` |
 
 ### 1. Get your Stripe key

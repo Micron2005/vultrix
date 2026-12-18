@@ -76,6 +76,12 @@ export default function PrivacyPage() {
               you about your account; to provide support; and to comply with
               legal obligations. We do not sell your personal information.
             </p>
+            <p>
+              If you contact us through our website, we use your name and email
+              to reply. We send marketing emails only if you tick the box asking
+              for them, and every marketing email has an unsubscribe link that
+              works immediately.
+            </p>
           </Section>
 
           <Section n="3" title="Business Data and your role">

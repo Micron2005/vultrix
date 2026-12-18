@@ -9,6 +9,7 @@ import { createLowStockNotifications } from "@/lib/lowStock";
 import { sendDueRemindersForOrg } from "@/lib/reminders";
 import { sendWeeklyReviewForOrg } from "@/lib/weeklyReview";
 import { isAuthorizedCron } from "@/lib/cronAuth";
+import { runLeadNurture } from "@/lib/leadFollowup";
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
@@ -33,7 +34,14 @@ export async function GET(req: Request) {
       return { reminders, weeklyReview, dailyDigest, goalsToday, goalsBehind, lowStock };
     }),
   );
+  // Marketing-lead nurture emails (no-op unless LEAD_FOLLOWUP_ENABLED=1).
+  const leadNurture = await runLeadNurture().catch((e: unknown) => {
+    console.error("[cron] lead nurture failed:", e);
+    return { enabled: true, blockedReason: "error", sent: 0, failed: 0 };
+  });
+
   return NextResponse.json({
+    leadNurture,
     attempted: results.reduce(
       (total, result) =>
         total +

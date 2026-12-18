@@ -8,6 +8,7 @@ import {
   Select,
 } from "@/components/ui";
 import { db } from "@/lib/db";
+import { NURTURE_STEP_COUNT } from "@/lib/leadNurture";
 import { requireSuperadmin } from "@/lib/session";
 import { updateLeadStatus } from "./actions";
 import { DeleteLead } from "./DeleteLead";
@@ -157,6 +158,14 @@ export default async function LeadsPage({
                       {lead.shop && (
                         <span className="text-xs text-zinc-500">· {lead.shop}</span>
                       )}
+                      <span className="text-xs text-zinc-500">
+                        ·{" "}
+                        {lead.unsubscribedAt
+                          ? "unsubscribed"
+                          : lead.marketingOptIn
+                            ? `opted in, nurture ${lead.nurtureStep}/${NURTURE_STEP_COUNT}`
+                            : "no marketing opt-in"}
+                      </span>
                     </div>
 
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">

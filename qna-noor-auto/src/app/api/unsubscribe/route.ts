@@ -1,10 +1,13 @@
 import { verifyUnsubscribeToken } from "@/lib/announcements";
 import { db } from "@/lib/db";
+import { verifyLeadUnsubscribeToken } from "@/lib/leadNurture";
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
-  const orgId = url.searchParams.get("o");
+  const leadId = url.searchParams.get("l");
   const token = url.searchParams.get("t");
+  if (leadId) return unsubscribeLead(request, leadId, token);
+  const orgId = url.searchParams.get("o");
   if (!orgId || !token || !verifyUnsubscribeToken(orgId, token)) {
     return Response.json({ error: "Invalid unsubscribe link." }, { status: 400 });
   }
@@ -30,6 +33,26 @@ export async function POST(request: Request) {
   await db.organization.update({
     where: { id: orgId },
     data: { announcementsOptOut: true },
+  });
+  return new Response(null, { status: 204 });
+}
+
+/** One-click unsubscribe for a marketing lead's nurture emails (RFC 8058). */
+async function unsubscribeLead(
+  request: Request,
+  leadId: string,
+  token: string | null,
+): Promise<Response> {
+  if (!token || !verifyLeadUnsubscribeToken(leadId, token)) {
+    return Response.json({ error: "Invalid unsubscribe link." }, { status: 400 });
+  }
+  const body = new URLSearchParams(await request.text());
+  if (body.get("List-Unsubscribe") !== "One-Click") {
+    return Response.json({ error: "Invalid one-click request." }, { status: 400 });
+  }
+  await db.marketingLead.updateMany({
+    where: { id: leadId, unsubscribedAt: null },
+    data: { unsubscribedAt: new Date() },
   });
   return new Response(null, { status: 204 });
 }

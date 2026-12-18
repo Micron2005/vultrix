@@ -98,7 +98,7 @@ export default function VultrixAssistant(props) {
   ]);
   const [input, setInput] = useState("");
   const [capturing, setCapturing] = useState(false);
-  const [lead, setLead] = useState({ name: "", email: "" });
+  const [lead, setLead] = useState({ name: "", email: "", marketingOptIn: false });
   const [submitting, setSubmitting] = useState(false);
 
   const scrollRef = useRef(null);
@@ -161,11 +161,12 @@ export default function VultrixAssistant(props) {
           email: lead.email.trim(),
           message: "Reached out via the website assistant.",
           source: "assistant",
+          marketingOptIn: lead.marketingOptIn === true,
         }),
       });
       if (!res.ok) throw new Error("bad status");
       setCapturing(false);
-      setLead({ name: "", email: "" });
+      setLead({ name: "", email: "", marketingOptIn: false });
       pushBot(
         `Thanks, ${lead.name.trim().split(" ")[0]}! \u2705 The ${cfg.brand} team will reach out shortly. In the meantime you can start your ${cfg.trialDays}-day free trial from the Sign up button up top.`,
         ["Pricing", "Features"],
@@ -280,6 +281,15 @@ export default function VultrixAssistant(props) {
                   className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
                   data-testid="assistant-email-input"
                 />
+                <label className="flex items-start gap-2 text-xs text-zinc-600">
+                  <input
+                    type="checkbox"
+                    checked={lead.marketingOptIn}
+                    onChange={(e) => setLead((l) => ({ ...l, marketingOptIn: e.target.checked }))}
+                    className="mt-0.5"
+                  />
+                  <span>Also send me a few emails with tips and offers. Unsubscribe any time.</span>
+                </label>
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"

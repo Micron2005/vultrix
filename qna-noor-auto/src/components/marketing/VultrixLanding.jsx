@@ -1267,6 +1267,7 @@ const Faq = ({ trialDays }) => {
 
 const ContactForm = ({ copy }) => {
   const [form, setForm] = useState({ name: "", shop: "", email: "", phone: "", message: "" });
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
@@ -1277,10 +1278,11 @@ const ContactForm = ({ copy }) => {
     if (!form.name.trim() || !form.email.trim()) { setError(copy.validationError); return; }
     setBusy(true);
     try {
-      const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, source: "contact" }) });
+      const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, source: "contact", marketingOptIn }) });
       if (!res.ok) throw new Error();
       setDone(true);
       setForm({ name: "", shop: "", email: "", phone: "", message: "" });
+      setMarketingOptIn(false);
     } catch { setError(copy.failureError); }
     finally { setBusy(false); }
   };
@@ -1304,6 +1306,10 @@ const ContactForm = ({ copy }) => {
         <div><label className="text-sm text-zinc-700">{copy.phoneLabel} <span className="text-zinc-400">{copy.phoneOptionalLabel}</span></label><input value={form.phone} onChange={upd("phone")} placeholder={copy.phonePlaceholder} className={inputCls} /></div>
       </div>
       <div className="mt-4"><label className="text-sm text-zinc-700">{copy.messageLabel}</label><textarea value={form.message} onChange={upd("message")} placeholder={copy.messagePlaceholder} className="mt-1.5 w-full min-h-[120px] rounded-lg border border-zinc-300 p-3 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-400" /></div>
+      <label className="mt-4 flex items-start gap-2 text-sm text-zinc-600">
+        <input type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} className="mt-1" />
+        <span>Send me a few emails with Vultrix tips and offers. I can unsubscribe any time.</span>
+      </label>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={busy} className={`${btnBase} mt-5 w-full h-12 bg-[var(--vx-accent)] text-[var(--vx-accent-fg)] hover:bg-[color-mix(in_srgb,var(--vx-accent)_85%,black)] text-base`}>{busy ? copy.sendingLabel : (<>{copy.submitLabel} <Send className="ml-2 h-4 w-4" /></>)}</button>
       <p className="mt-3 text-xs text-zinc-500 text-center">{copy.privacyNote}</p>

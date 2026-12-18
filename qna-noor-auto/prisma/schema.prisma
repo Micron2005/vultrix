@@ -1854,7 +1854,17 @@ model MarketingLead {
   status    String   @default("new")
   createdAt DateTime @default(now())
 
+  // Lead follow-up (src/lib/leadNurture.ts). Nurture mail goes only to leads
+  // who ticked the opt-in box, and stops on unsubscribe, signup or won/lost.
+  marketingOptIn Boolean   @default(false)
+  optInAt        DateTime?
+  unsubscribedAt DateTime?
+  autoRepliedAt  DateTime?
+  nurtureStep    Int       @default(0)
+  lastNurtureAt  DateTime?
+
   @@index([createdAt])
+  @@index([marketingOptIn, unsubscribedAt])
 }
 
 model StatusIncident {
