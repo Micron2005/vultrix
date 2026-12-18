@@ -6,69 +6,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MessageSquare, X, Send, Phone } from "lucide-react";
+import { assistantReply } from "@/lib/assistantReplies";
 
 const EMAIL_RE = /[^@\s]+@[^@\s]+\.[^@\s]+/;
-
-function respond(raw, cfg) {
-  const t = (raw || "").toLowerCase();
-  const has = (...ws) => ws.some((w) => t.includes(w));
-
-  if (has("human", "talk to", "sales", "callback", "call back", "speak", "rep", "real person", "someone", "contact"))
-    return { action: "capture", text: "Happy to connect you with a human. Drop your name and email below and the team will reach out \u2014 usually the same day." };
-
-  if (has("price", "pricing", "cost", "how much", "$", "monthly", "per month", "fee", "expensive", "cheap", "afford", "subscrib"))
-    return { text: `${cfg.brand} pricing depends on your account: an Auto Repair Shop is $${cfg.pricing.auto}/mo, a Business is $${cfg.pricing.business}/mo, and a Personal account is $${cfg.pricing.personalBase}/mo. Personal can add invoices & customers for $${cfg.pricing.invoicesAddon}/mo. The AI assistant is included on every account when you connect your own OpenAI/Anthropic key at no extra cost. Every plan comes with a ${cfg.trialDays}-day free trial.`, quick: ["Free trial", "AI assistant", "Talk to a human"] };
-
-  if (has("trial", "free", "try it", "try ", "test it", "demo"))
-    return { text: `Yes \u2014 there is a ${cfg.trialDays}-day free trial, no strings. Tap Sign up at the top to start, or I can have someone walk you through it.`, quick: ["Sign up help", "Pricing", "Talk to a human"] };
-
-  if (has("sign up", "signup", "get started", "register", "create account", "onboard"))
-    return { action: "capture", text: `Great choice. You can start the ${cfg.trialDays}-day free trial from the Sign up button at the top. Want a quick walkthrough first? Leave your details and the team will help you set up.` };
-
-  if (has("invoice", "estimate", "quote", "repair order", "work order", " ro ", "billing"))
-    return { text: "Vultrix runs the whole job: build estimates, get approvals from a phone, turn them into repair orders with labor + parts, then invoice and take payment via Stripe. Clean PDFs and shareable links included.", quick: ["Features", "Pricing", "Talk to a human"] };
-
-  if (has("part", "inventory", "stock", "supplier", "fitment", "fit"))
-    return { text: "Track parts and inventory, see what fits a specific vehicle, and jump to your suppliers in one click \u2014 plus low-stock and reorder tracking.", quick: ["Features", "How it works"] };
-
-  if (has("customer", "vehicle", "vin", "plate", "history"))
-    return { text: "Every customer and vehicle gets a searchable history \u2014 past jobs, invoices, and notes. VIN/plate lookup decodes the vehicle (recalls included) in seconds.", quick: ["Features", "Free trial"] };
-
-  if (has("reminder", "follow up", "retention", "come back", "repeat"))
-    return { text: "Automatic service reminders bring customers back \u2014 Vultrix flags vehicles due for service so you can reach out at the right time.", quick: ["Features", "Talk to a human"] };
-
-  if (has("report", "revenue", "analytics", "owed", "money", "profit", "dashboard"))
-    return { text: "Built-in reporting shows revenue, money owed, tech hours, and shop activity at a glance \u2014 right on your dashboard.", quick: ["Features", "Pricing"] };
-
-  if (has("how", "work", "workflow", "process", "setup", "set up", "use it"))
-    return { text: "You pick your account type at sign-up \u2014 auto shop, business, or personal \u2014 and Vultrix shows only the tools that fit. Add your customers, jobs or invoices, track money, plan your schedule, and you're up and running in about a day.", quick: ["Pricing", "Free trial", "Talk to a human"] };
-
-  if (has("phone", "mobile", "tablet", "ipad", "device", "computer", "laptop", "android", "iphone"))
-    return { text: "Works on any device \u2014 phone, tablet, or desktop. Nothing to install; just log in from a browser.", quick: ["Free trial", "Features"] };
-
-  if (has("export", "my data", "own data", "leave", "migrate", "switch", "import", "move from"))
-    return { text: "Your data is yours \u2014 export it anytime. Switching from another tool? The team can help import your customers and vehicles.", quick: ["Talk to a human", "Pricing"] };
-
-  if (has("secure", "security", "stripe", "payment", "card", "safe", "pci"))
-    return { text: "Payments and billing run through Stripe \u2014 secure and PCI-compliant. Vultrix never stores raw card numbers.", quick: ["Pricing", "Free trial"] };
-
-  if (has("assistant", "chatbot", "openai", "anthropic", "claude", "voice"))
-    return { text: `${cfg.brand} has a built-in AI assistant \u2014 voice or chat \u2014 that can add calendar events, take notes, and answer questions for you. It's included on every account when you connect your own OpenAI/Anthropic key at no extra cost.`, quick: ["Pricing", "Free trial", "Talk to a human"] };
-
-  if (has("roadmap", "future", "coming", "upcoming", "soon", "planned"))
-    return { text: "The AI assistant is available on every account with your own OpenAI or Anthropic key. On the roadmap: two-way customer texting, deeper reporting, and more.", quick: ["AI assistant", "Pricing", "Talk to a human"] };
-
-  if (has("shop", "qna", "noor", "recommend", "near me", "my car", "fix"))
-    return { text: cfg.shopUrl ? `Need actual auto repair? ${cfg.brand} is built by the crew at ${cfg.shopName} \u2014 check them out at ${cfg.shopUrl}.` : `Fun fact: ${cfg.brand} is built by a working shop, ${cfg.shopName}. Their website is coming soon.`, quick: ["Features", "Talk to a human"] };
-
-  if (has("hi", "hey", "hello", "yo ", "sup", "good morning", "good afternoon"))
-    return { text: `Hey! I am the ${cfg.brand} assistant, an automated bot (not a person). Ask me about pricing, features, the free trial, or how it works \u2014 or I can connect you with a human.`, quick: ["Pricing", "Free trial", "Features", "Talk to a human"] };
-
-  if (has("thank", "thanks", "appreciate", "cool", "great", "awesome", "nice", "ok", "okay"))
-    return { text: "Anytime! Anything else I can help with?", quick: ["Pricing", "Free trial", "Talk to a human"] };
-
-  return { action: "offer", text: `Good question \u2014 I want to make sure you get a solid answer. I can connect you with the ${cfg.brand} team, or ask me about pricing, features, the free trial, or how it works.`, quick: ["Pricing", "Features", "Talk to a human"] };
-}
 
 export default function VultrixAssistant(props) {
   const cfg = {
@@ -93,7 +33,7 @@ export default function VultrixAssistant(props) {
     {
       role: "bot",
       text: `Hi! I am the ${cfg.brand} assistant, an automated bot (not a person), here to answer quick questions about the software. What can I help with?`,
-      quick: ["Pricing", "Free trial", "AI assistant", "How it works", "Talk to a human"],
+      quick: ["Pricing", "Free trial", "Live demo", "How it works", "Talk to a human"],
     },
   ]);
   const [input, setInput] = useState("");
@@ -157,7 +97,7 @@ export default function VultrixAssistant(props) {
     setThinking(false);
     const r = ai
       ? { text: ai.reply, action: ai.wantsHuman ? "capture" : undefined }
-      : respond(clean, cfg);
+      : assistantReply(clean, cfg);
 
     setTimeout(() => {
       pushBot(r.text, r.quick);
