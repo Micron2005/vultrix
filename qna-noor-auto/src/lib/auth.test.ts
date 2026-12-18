@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isPublicPath, makeToken, tokenNonce } from "./auth";
+import { getSessionSecret, isPublicPath, makeToken, tokenNonce } from "./auth";
 
 test("tokenNonce returns the nonce from a valid token", () => {
   const token = makeToken("user-1");
@@ -23,4 +23,48 @@ test("tokenNonce rejects a token with the wrong number of parts", () => {
 
 test("brand assets are public", () => {
   assert.equal(isPublicPath("/brand/vultrix-mark-email.png"), true);
+});
+
+function withEnv(env: Record<string, string | undefined>, fn: () => void) {
+  const saved: Record<string, string | undefined> = {};
+  for (const key of Object.keys(env)) {
+    saved[key] = process.env[key];
+    if (env[key] === undefined) delete process.env[key];
+    else process.env[key] = env[key];
+  }
+  try {
+    fn();
+  } finally {
+    for (const key of Object.keys(saved)) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
+}
+
+test("getSessionSecret prefers SESSION_SECRET, then APP_PASSWORD", () => {
+  withEnv({ SESSION_SECRET: "s1", APP_PASSWORD: "p1" }, () => {
+    assert.equal(getSessionSecret(), "s1");
+  });
+  withEnv({ SESSION_SECRET: undefined, APP_PASSWORD: "p1" }, () => {
+    assert.equal(getSessionSecret(), "p1");
+  });
+});
+
+test("getSessionSecret refuses the dev fallback in production", () => {
+  withEnv(
+    { SESSION_SECRET: undefined, APP_PASSWORD: undefined, NODE_ENV: "production" },
+    () => {
+      assert.throws(() => getSessionSecret(), /SESSION_SECRET is not set/);
+    },
+  );
+});
+
+test("getSessionSecret allows the dev fallback outside production", () => {
+  withEnv(
+    { SESSION_SECRET: undefined, APP_PASSWORD: undefined, NODE_ENV: "development" },
+    () => {
+      assert.equal(typeof getSessionSecret(), "string");
+    },
+  );
 });

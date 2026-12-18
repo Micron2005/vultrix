@@ -1714,7 +1714,6 @@ export function BeatMaker({ beat, canManage, songs, takes, layers, songVocalTake
         </Card>
       )}
 
-      {/* eslint-disable-next-line react-hooks/refs */}
       {trackView === "grid" && selectedPattern && data.tracks.map((track, trackIndex) => {
         const isOpen = isPhone ? focusTrackId === track.id && openTracks.has(track.id) : openTracks.has(track.id);
         const stepCount = stepsFor(selectedPattern);

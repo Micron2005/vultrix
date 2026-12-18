@@ -1,88 +1,84 @@
-# QNA / Noor Auto Repair — Shop Software
+# Vultrix
 
-Local-first shop management software for an auto repair shop. Phase 1 MVP:
+Multi-tenant business software, hosted on Vercel. It started as shop
+management for Noor Auto Repair and now serves three account types:
 
-- **Customers** — contact info, address, notes
-- **Vehicles** — attached to a customer, with free NHTSA VIN decode (year, make, model, engine, drivetrain, etc.)
-- **Repair Orders** — the classic "3 Cs" (complaint, cause, correction), labor lines, parts lines, mileage in/out, status workflow (estimate → in progress → completed → invoiced → paid)
-- **Invoice PDFs** — one-click PDF generation per RO (via `pdf-lib`)
-- **CSV importer** — flexible column-mapping importer to migrate customers + vehicles from Identifix Shop Management (or any other SMS)
-- **Dashboard** — totals, revenue this month, recent ROs
-- **Settings** — shop name, address, default labor rate, default tax rate
+| Account type | What it gets |
+| --- | --- |
+| `AUTO_SHOP` | Everything: customers, vehicles (NHTSA VIN decode), repair orders with labor/parts/fees, inspections, canned jobs, technicians, service reminders, inventory, invoices + PDFs, payments, reports |
+| `BUSINESS`  | The general (non-auto) features: customers, inventory, invoices, financials, reports, schedule, knowledge, import/export |
+| `PERSONAL`  | A pick-your-own subset of the general features, plus schedule |
+
+The feature matrix lives in `src/lib/features.ts`.
+
+Cross-cutting modules: goals + routines, notes, people/messages/shared
+projects, a public storefront (`/store`), customer portal links (`/p/…`),
+an AI assistant (bring-your-own OpenAI/Anthropic key), Stripe billing, and
+a paid **music add-on** (`/songs`: songs, lyrics, beat maker, practice tools).
 
 ## Stack
 
-- Next.js 16 (App Router, TypeScript, Turbopack)
-- React 19
-- Prisma 6 + SQLite (single file, zero external services)
+- Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
+  — this Next version has breaking changes; see `AGENTS.md`
+- Prisma 6 + **PostgreSQL** (Neon on Vercel)
 - Tailwind CSS 4
-- `pdf-lib` for invoices
-- `papaparse` for CSV import
-- NHTSA vPIC (free VIN decoder, no API key)
+- Stripe (subscriptions), Resend (email), `pdf-lib`, `papaparse`, Tiptap
 
-## Run it locally
+## Local development
+
+Requires Node 22, pnpm 10 and a Postgres database (a free Neon branch or a
+local Postgres both work).
 
 ```bash
-# 1. Install deps (one time)
-pnpm install
+pnpm install                       # also runs prisma generate
 
-# 2. Create DB + run migrations (one time)
-pnpm db:migrate
+# .env (never committed)
+#   DATABASE_URL="postgresql://…"
+#   DIRECT_DATABASE_URL="postgresql://…"   # optional: non-pooled URL for migrations
+#   SESSION_SECRET="<64 random chars>"     # required in production
 
-# 3. Load demo data (one time, optional)
-pnpm db:seed
-
-# 4. Start the dev server
-pnpm dev
+pnpm db:migrate                    # apply migrations
+pnpm db:seed                       # demo data (SEED_DEMO=false for defaults only)
+pnpm dev                           # http://localhost:3000
 ```
 
-Then open <http://localhost:3000>.
+Production setup, Stripe, cron and the full list of environment variables
+are in [`DEPLOY.md`](./DEPLOY.md).
 
-### Useful scripts
+## Scripts
 
-| Script              | What it does                                                     |
-| ------------------- | ---------------------------------------------------------------- |
-| `pnpm dev`          | Start the dev server                                             |
-| `pnpm build`        | Production build                                                 |
-| `pnpm start`        | Run the production build                                         |
-| `pnpm typecheck`    | `tsc --noEmit`                                                   |
-| `pnpm lint`         | ESLint                                                           |
-| `pnpm db:migrate`   | Apply Prisma migrations                                          |
-| `pnpm db:seed`      | Insert demo customers / vehicles / ROs (skips if data exists)    |
-| `pnpm db:reset`     | **Destructive.** Wipe DB, re-run migrations, re-seed.            |
+| Script | What it does |
+| --- | --- |
+| `pnpm dev` | Dev server |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm lint` | ESLint (kept at zero errors and warnings) |
+| `pnpm test` | Runs every `src/**/*.test.ts` with Node's test runner |
+| `pnpm build` | `prisma migrate deploy && next build` (used by Vercel) |
+| `pnpm db:migrate` | Create/apply a migration in dev |
+| `pnpm db:seed` | Seed demo or default data |
+| `pnpm db:bootstrap` | Create the starter org, owner and superadmin logins (idempotent) |
+| `pnpm admin:reset-2fa -- <username>` | Clear a user's 2FA |
+| `pnpm db:reset` | **Destructive.** Wipe the database, re-migrate, re-seed |
 
-### Database
+CI (`.github/workflows/ci.yml`) runs typecheck, lint and tests on every PR.
 
-- SQLite file at `prisma/dev.db`.
-- Connection string is configured in `.env` as `DATABASE_URL="file:./dev.db"`.
-- The DB is just a file — backing up = copying the file. Move it anywhere.
+## Project layout
 
-## Migrating from Identifix Shop Management
+```
+prisma/            schema.prisma, migrations, seed + bootstrap scripts
+src/proxy.ts       auth gate (Next 16's replacement for middleware.ts)
+src/app/           routes; server actions live in actions.ts next to pages
+src/app/api/       route handlers: login, Stripe webhook, cron, public APIs
+src/lib/           domain logic, mostly framework-free and unit-tested
+src/components/    shared UI
+chrome-extension/  companion browser extension
+```
 
-1. In Identifix Shop Management (or whatever SMS has your customer/job data), export customers + vehicles to CSV. Typical paths:
-   - **Reports → Customer List → Export to CSV**
-   - **Tools → Data Export / Backup → CSV**
-   - **Setup → Data Tools → Export**
-   - If you can't find an export option, call Identifix support and ask for your data as CSV — they are required to give it to you.
-2. In this app, go to **Import** in the left nav.
-3. Upload the CSV. The app will try to auto-match your columns (e.g. "Cust First Name" → First name).
-4. Review / adjust the column mapping. Fields you don't want to import can be set to "— skip —".
-5. (Optional) Leave "Auto-fill missing year/make/model from VIN" checked — free, uses NHTSA.
-6. Click **Import**. You'll get a summary (X customers, Y vehicles created, any errors).
+## Importing from Identifix (or another shop system)
 
-The importer de-dupes on email (if present) or on `firstName + lastName + phone`, so running it twice on the same file will not create duplicates.
+1. Export customers + vehicles to CSV from the old system.
+2. In the app, open **Import**, upload the file and review the column mapping.
+3. Optionally auto-fill year/make/model from the VIN (free, via NHTSA).
 
-## What's intentionally *not* here yet
-
-Phase 1 is scoped tight so you can use it today. These are coming later:
-
-- **Phase 2** — customer-facing portal (view history, request appointment)
-- **Phase 3** — your own "hotline archive" knowledge base keyed to year/make/model/engine; OBD-II DTC lookup
-- **Phase 4** — shop management (staff, inventory, appointments, time clock)
-- **Phase 5** — paid OEM integrations (ALLDATA, Mitchell, Motor labor times); mobile app
-
-## Notes
-
-- The shop name, address, phone, email, default labor rate, and default tax rate live in **Settings**. Update them before generating invoices for real customers.
-- RO numbers auto-increment starting from 1001 (configurable in `src/lib/shop.ts`).
-- VIN decoding is free (NHTSA). It returns year/make/model/engine/drivetrain/body style — which is everything a bill of sale needs. Paid APIs (DataOne, Carfax, VinAudit) give you more (trim detail, options packages) if/when you need them.
+Re-running an import updates existing records (matched on the source
+system's id where the export has one) instead of duplicating them.

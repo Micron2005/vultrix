@@ -41,6 +41,7 @@ export default async function PublicShopPage({
                 className="min-w-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
               >
                 {part.photos[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={`/api/shop/photo/${part.photos[0].id}`} alt="" className="aspect-square w-full object-cover" />
                 ) : (
                   <div className="grid aspect-square place-items-center bg-zinc-100 text-sm text-zinc-400 dark:bg-zinc-800">No photo</div>

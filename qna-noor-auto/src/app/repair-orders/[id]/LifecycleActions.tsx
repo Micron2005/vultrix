@@ -18,13 +18,11 @@ type Status =
 export function LifecycleActions({
   id,
   status,
-  roNumber,
   cleared = false,
   canManagePayments = true,
 }: {
   id: string;
   status: string;
-  roNumber: number;
   cleared?: boolean;
   canManagePayments?: boolean;
 }) {

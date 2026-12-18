@@ -193,7 +193,9 @@ async function AutoReportsPage({
     db.repairOrder.count({ where: { orgId, status: "INVOICED" } }),
     db.technician.findMany({ where: { orgId }, orderBy: { name: "asc" } }),
     db.partLine.findMany({
-      where: { repairOrder: { orgId, openedAt: { gte: from, lte: to } } },
+      where: {
+        repairOrder: { orgId, deletedAt: null, openedAt: { gte: from, lte: to } },
+      },
       include: { part: true, repairOrder: true },
     }),
     db.part.count({ where: { orgId, archived: false } }),

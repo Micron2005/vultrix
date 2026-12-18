@@ -8,12 +8,22 @@ import crypto from "node:crypto";
 export const SESSION_COOKIE = "noor_auth";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
-function getSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.APP_PASSWORD ||
-    "dev-secret-change-me"
-  );
+const DEV_SESSION_SECRET = "dev-secret-change-me";
+
+/**
+ * HMAC key for session tokens and signed cookies. In production a real secret
+ * is required: falling back to a well-known string would let anyone forge a
+ * session cookie for any user id, so we fail closed instead.
+ */
+export function getSessionSecret(): string {
+  const secret = process.env.SESSION_SECRET || process.env.APP_PASSWORD;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SECRET is not set. Refusing to sign or verify sessions with the development fallback.",
+    );
+  }
+  return DEV_SESSION_SECRET;
 }
 
 function sign(value: string): string {

@@ -139,7 +139,7 @@ async function main() {
     include: { vehicles: true },
   });
 
-  const acme = await db.customer.create({
+  await db.customer.create({
     data: {
       orgId,
       type: "BUSINESS",

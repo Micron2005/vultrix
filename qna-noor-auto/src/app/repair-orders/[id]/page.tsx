@@ -331,7 +331,6 @@ export default async function RepairOrderDetailPage({
             <LifecycleActions
               id={ro.id}
               status={ro.status}
-              roNumber={ro.roNumber}
               cleared={ro.clearedAt != null}
               canManagePayments={canManagePayments(user.role)}
             />
@@ -1182,29 +1181,6 @@ function Row({
       <span>{value}</span>
     </div>
   );
-}
-
-// Markup % = (price - cost) / cost * 100.
-// Returns null if cost is unknown or zero so we can't compute a meaningful %.
-function calcMarkup(
-  cost: number | null | undefined,
-  price: number | null | undefined,
-): number | null {
-  if (cost == null || !isFinite(cost) || cost <= 0) return null;
-  if (price == null || !isFinite(price)) return null;
-  return ((price - cost) / cost) * 100;
-}
-
-// Margin % = (price - cost) / price * 100. Complements markup — shops
-// instinctively think in markup ("I mark parts up 40%") but financial
-// reporting uses margin ("25% gross margin").
-function calcMargin(
-  cost: number | null | undefined,
-  price: number | null | undefined,
-): number | null {
-  if (cost == null || !isFinite(cost)) return null;
-  if (price == null || !isFinite(price) || price <= 0) return null;
-  return ((price - cost) / price) * 100;
 }
 
 function formatMarkup(pct: number): string {
