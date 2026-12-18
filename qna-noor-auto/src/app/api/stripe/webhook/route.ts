@@ -8,6 +8,10 @@ import { ensureAccountFromCheckout } from "@/lib/signup";
 import { recordOnlinePayment } from "@/lib/connect";
 import { cancelExpiredShopOrder, recordShopOrderPayment } from "@/lib/shop";
 import {
+  expireWebsiteOrder,
+  recordWebsiteOrderPayment,
+} from "@/lib/websiteOrderPayments";
+import {
   connectAccountOwnsOrg,
   constructStripeEvent,
   stripeWebhookSecrets,
@@ -77,6 +81,8 @@ export async function POST(req: Request) {
       if (session.mode === "payment") {
         if (session.metadata?.kind === "shop") {
           await recordShopOrderPayment(session);
+        } else if (session.metadata?.kind === "website") {
+          await recordWebsiteOrderPayment(session, event.account);
         } else {
           await recordOnlinePayment(session);
         }
@@ -107,6 +113,8 @@ export async function POST(req: Request) {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.metadata?.kind === "shop") {
         await cancelExpiredShopOrder(session);
+      } else if (session.metadata?.kind === "website") {
+        await expireWebsiteOrder(session, event.account);
       }
       break;
     }

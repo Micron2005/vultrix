@@ -2016,3 +2016,38 @@ model InspectionPhoto {
 
   @@index([itemId])
 }
+
+// "Website for your shop" offer (src/lib/websiteOffer.ts, /websites).
+// PAID = $350 one-time via Stripe Checkout on the platform account, includes a
+// free year of Vultrix. PROMO = free website in exchange for promoting Vultrix,
+// capped at WEBSITE_FREE_SLOTS. Status: NEW (submitted), AWAITING_PAYMENT,
+// PAID, BUILDING, LIVE, CANCELED, REFUNDED, DECLINED.
+model WebsiteOrder {
+  id              String    @id @default(cuid())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  plan            String
+  status          String    @default("NEW")
+  shopName        String
+  contactName     String
+  email           String
+  phone           String
+  address         String    @default("")
+  city            String    @default("")
+  state           String    @default("")
+  services        String    @default("")
+  hours           String    @default("")
+  hasDomain       Boolean   @default(false)
+  domain          String    @default("")
+  photosLink      String    @default("")
+  notes           String    @default("")
+  termsVersion    String
+  termsAcceptedAt DateTime
+  amountCents     Int       @default(0)
+  stripeSessionId String?   @unique
+  paidAt          DateTime?
+  adminNotes      String    @default("")
+
+  @@index([createdAt])
+  @@index([plan, status])
+}
