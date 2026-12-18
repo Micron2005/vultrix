@@ -6,6 +6,11 @@ import { syncSubscriptionToOrg } from "@/lib/billing";
 import { ensureAccountFromCheckout } from "@/lib/signup";
 import { recordOnlinePayment } from "@/lib/connect";
 import { cancelExpiredShopOrder, recordShopOrderPayment } from "@/lib/shop";
+import {
+  connectAccountOwnsOrg,
+  constructStripeEvent,
+  stripeWebhookSecrets,
+} from "@/lib/stripeWebhook";
 
 // Stripe needs the raw request body to verify the signature, so this handler
 // reads req.text() directly (no JSON parsing middleware in the App Router).
@@ -23,8 +28,8 @@ export async function POST(req: Request) {
   if (!billingConfigured()) {
     return NextResponse.json({ error: "billing not configured" }, { status: 503 });
   }
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) {
+  const secrets = stripeWebhookSecrets();
+  if (secrets.length === 0) {
     return NextResponse.json({ error: "webhook secret missing" }, { status: 503 });
   }
 
@@ -34,12 +39,32 @@ export async function POST(req: Request) {
 
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(body, sig ?? "", secret);
+    event = constructStripeEvent(stripe, body, sig ?? "", secrets);
   } catch (err) {
     return NextResponse.json(
       { error: `signature verification failed: ${(err as Error).message}` },
       { status: 400 },
     );
+  }
+
+  // Events from a shop's connected account carry `event.account`. Only act on
+  // checkout sessions whose metadata points at the org that owns that account.
+  if (
+    event.account &&
+    (event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.expired")
+  ) {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const orgId = session.metadata?.orgId;
+    const org = orgId
+      ? await db.organization.findUnique({
+          where: { id: orgId },
+          select: { stripeConnectAccountId: true },
+        })
+      : null;
+    if (!connectAccountOwnsOrg(event.account, org?.stripeConnectAccountId)) {
+      return NextResponse.json({ received: true, ignored: "account mismatch" });
+    }
   }
 
   switch (event.type) {
