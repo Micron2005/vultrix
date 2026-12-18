@@ -450,7 +450,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
     body: "Pick the setup that matches your account type — you only pay for what fits. Every plan includes a {trialDays}-day free trial, month-to-month billing, and your data exportable anytime.",
     plans: [
       { id: "auto", icon: "Wrench", name: "Auto Repair Shop", badge: "Full shop toolkit", tagline: "The complete workflow Vultrix was born in — everything a busy bay runs on.", cta: "Start free trial", aiNote: "AI assistant (bring your own key)", intro: "Everything in Business, plus:", monthlyLabel: "/mo", features: ["Repair orders — estimate → approved → paid", "VIN decode, plate search & open recalls", "Vehicle intel: complaints & known fixes", "Parts that fit + QR inventory labels", "Technicians, logged hours & scheduling", "On-the-go QR ticket intake (no login)", "Service reminders to win customers back"] },
-      { id: "business", icon: "Store", name: "Business", badge: "Most popular", tagline: "Run any small business your way — turn off the auto-specific parts and keep what fits.", cta: "Start free trial", aiNote: "AI assistant (bring your own key)", intro: "Everything you need to run day to day:", monthlyLabel: "/mo", features: ["Professional invoices & online payments", "Customers & optional inventory", "Income, expenses & clear reports", "Scheduling & calendar", "Notes & searchable knowledge base", "CSV import / export — your data stays yours"] },
+      { id: "business", icon: "Store", name: "Business", badge: "Any small business", tagline: "Run any small business your way — turn off the auto-specific parts and keep what fits.", cta: "Start free trial", aiNote: "AI assistant (bring your own key)", intro: "Everything you need to run day to day:", monthlyLabel: "/mo", features: ["Professional invoices & online payments", "Customers & optional inventory", "Income, expenses & clear reports", "Scheduling & calendar", "Notes & searchable knowledge base", "CSV import / export — your data stays yours"] },
       { id: "personal", icon: "Home", name: "Personal", badge: "Life, organized", tagline: "Track your money, plan your week, and capture ideas — with an AI assistant that does it for you.", cta: "Start free trial", intro: "Built for everyday life:", monthlyLabel: "/mo", features: ["Income & expense tracking", "Calendar, reminders & to-dos", "Notes & knowledge base", "CSV import / export"] },
     ],
     billingNote: "Billed monthly · cancel anytime",
@@ -463,7 +463,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
     title: "{brand} vs. the old way",
     oldWayTitle: "The old way",
     vultrixTitle: "With {brand}",
-    oldWay: ["Juggling several subscriptions and logins", "Paying $150–$400+ every month", "Clunky, dated screens that fight you", "Your data locked in — hard to leave", "Phone tag to get an estimate approved", "A steep learning curve for the team"],
+    oldWay: ["Juggling several subscriptions and logins", "Paying for features you never use", "Clunky, dated screens that fight you", "Your data locked in — hard to leave", "Phone tag to get an estimate approved", "A steep learning curve for the team"],
     vultrix: ["Everything in one place", "Plans from $15/month", "A fast, clean, modern interface", "Export your data whenever you want", "Customers approve and pay from their phone", "Up and running the same day"],
   },
   faq: {

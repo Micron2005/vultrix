@@ -34,7 +34,7 @@ export function DemoBanner() {
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
-            href="/signup"
+            href="/signup?type=auto&utm_source=demo&utm_medium=banner"
             data-testid="demo-banner-start-trial-button"
             className="inline-flex h-9 items-center justify-center rounded-md bg-[var(--vx-accent-600)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--vx-accent-700)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-amber-50"
           >

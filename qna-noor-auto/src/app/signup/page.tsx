@@ -9,7 +9,7 @@ import { MUSIC_ADDON_PRICE_USD } from "@/lib/musicAddon";
 import { billingConfigured } from "@/lib/stripe";
 import { normalizeReferralCode, sanitizeUtm, formatUtm } from "@/lib/referral";
 import { findReferrer } from "@/lib/referralAccount";
-import { SignupWizard } from "./SignupWizard";
+import { SignupWizard, type SignupPreset } from "./SignupWizard";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +17,18 @@ type SearchParams = Promise<{
   error?: string;
   canceled?: string;
   ref?: string;
+  type?: string;
   utm_source?: string;
   utm_medium?: string;
   utm_campaign?: string;
 }>;
+
+function toPreset(value: string | undefined): SignupPreset {
+  const v = value?.trim().toLowerCase();
+  if (v === "auto" || v === "auto_shop" || v === "shop") return "auto";
+  if (v === "business" || v === "personal") return v;
+  return "";
+}
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -77,6 +85,7 @@ export default async function SignupPage({
       referralCode={referralCode ?? ""}
       referrerName={referrer?.name ?? ""}
       utm={utm}
+      preset={toPreset(first(sp.type))}
     />
   );
 }
