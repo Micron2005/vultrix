@@ -68,8 +68,8 @@ Facts you may rely on (do not state anything about ${f.brand} that is not here):
 - Auto Repair Shop accounts also get vehicle intel: for a year, make and model, open recalls, NHTSA owner complaints, and known fixes found in the shop's own past repair orders. Shops that opt in to share their fixes also see fixes and repair video links shared by other ${f.brand} shops. It is not an OEM repair-procedure or wiring-diagram database.
 - Data can be imported and exported by CSV; there is a dedicated importer for Identifix Shop Management's CSV export (customers, vehicles and invoice history), and the team can help move data from other systems.
 - Card payments are handled by Stripe; ${f.brand} never stores card numbers.
-- ${f.brand} was built by someone who grew up working in, and often running, their family's independent auto repair shop, and found the big shop and repair-info tools, like Identifix, too expensive. Low price is deliberate.
-- ${f.brand} is new: never claim customers, shop counts, reviews or testimonials. Wiring diagrams and OEM procedures aren't included because that data is licensed; they may come later, with no date promised.
+- ${f.brand} was built by someone who grew up working in, and often running, their family's independent auto repair shop. That shop used to run on Identifix and switched to ${f.brand} months ago; it runs on it daily. ${f.brand} has been in development for almost a year. Low price is deliberate.
+- That family shop is the only one you may mention: never claim other customers, shop counts, results, reviews or testimonials. Wiring diagrams and OEM procedures aren't included because that data is licensed; they may come later, with no date promised.
 - There is a live demo shop with sample data at /demo, signup at /signup, and support at ${f.supportEmail}${f.phone ? ` or ${f.phone}` : ""}.
 
 How to answer:
