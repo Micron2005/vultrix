@@ -18,6 +18,8 @@ export type SeoPage = {
   pains: string[];
   features: { title: string; desc: string }[];
   faqs: { q: string; a: string }[];
+  /** Small print under the FAQ, e.g. a trademark notice on comparison pages. */
+  disclaimer?: string;
 };
 
 export const SEO_PAGES: readonly SeoPage[] = [
@@ -50,6 +52,39 @@ export const SEO_PAGES: readonly SeoPage[] = [
       { q: "Can my technicians use it on a tablet?", a: "Yes. Vultrix runs in any modern browser, so it works on a tablet in the bay, a phone, or the front-desk computer." },
       { q: "Can I bring my customers and vehicles from another system?", a: "Yes. You can import customers and vehicles by CSV, and the team can help you move over." },
     ],
+  },
+  {
+    slug: "identifix-alternative",
+    title: "Affordable Identifix Alternative for Repair Shops | Vultrix",
+    description:
+      "Looking for a cheaper alternative to Identifix? Vultrix is shop software plus vehicle intel for one flat monthly price, with a built-in Identifix import.",
+    account: "AUTO_SHOP",
+    kicker: "An affordable alternative to Identifix",
+    h1: "Shop software that doesn't cost a fortune every month",
+    intro:
+      "Vultrix was built by a shop owner who got tired of paying a lot for software that still slowed the shop down. It runs the whole job, from estimate to paid invoice, adds recalls, owner complaints and known fixes for the car in your bay, and costs one flat monthly price.",
+    pains: [
+      "A software bill that keeps growing while the shop's margins don't",
+      "Paying for features you never use just to get the few you need",
+      "Screens that slow down your service writers and techs",
+      "Feeling stuck because your customer history is hard to move",
+    ],
+    features: [
+      { title: "Bring your Identifix data", desc: "A built-in importer reads Identifix Shop Management's CSV export: customers, vehicles and invoice history, kept linked together." },
+      { title: "Vehicle intel", desc: "For any year, make and model: open recalls, NHTSA owner complaints, and known fixes pulled from your own past repair orders." },
+      { title: "Fixes from other shops", desc: "Shops that choose to share their fixes also see fixes and repair videos shared by other Vultrix shops." },
+      { title: "Estimates and repair orders", desc: "Labor, parts and fees, a link the customer approves from their phone, and a clean path to the paid invoice." },
+      { title: "VIN decode and parts", desc: "Decode a VIN in seconds, see parts tagged to the vehicle, and keep inventory with QR bin labels." },
+      { title: "One flat price", desc: "One monthly price for the shop, month-to-month, with a free trial and no per-technician fees." },
+    ],
+    faqs: [
+      { q: "Can I move my data from Identifix Shop Management?", a: "Yes. Vultrix has an import page built for Identifix Shop Management's multi-file CSV export. It brings in customers, vehicles and invoice history and keeps them linked." },
+      { q: "Does Vultrix replace OEM repair information?", a: "Not today. Vultrix gives you recalls, NHTSA owner complaints and known fixes from real shops, but it is not an OEM repair-procedure or wiring-diagram database. Deeper repair information is on the roadmap." },
+      { q: "How much does it cost?", a: "The Auto Repair Shop plan is one flat monthly price, shown on this page, with no contract. You start with a free trial and can cancel any time." },
+      { q: "Can I try it before I switch?", a: "Yes. Open the live demo with sample data, or start a free trial and import a copy of your data to see how it looks." },
+    ],
+    disclaimer:
+      "Identifix is a trademark of its owner. Vultrix is not affiliated with, endorsed by or sponsored by Identifix. The name is used only to describe compatibility and comparison.",
   },
   {
     slug: "mechanic-invoice-app",

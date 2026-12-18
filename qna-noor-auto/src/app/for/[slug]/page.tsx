@@ -172,6 +172,11 @@ export default async function SeoLandingPage({
               </div>
             ))}
           </dl>
+          {page.disclaimer && (
+            <p className="mt-10 text-xs leading-relaxed text-zinc-400">
+              {page.disclaimer}
+            </p>
+          )}
         </section>
 
         <section className="bg-zinc-900 text-white">
