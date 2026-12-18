@@ -29,3 +29,11 @@ test("SEO pages and crawler files are public, private links are disallowed", () 
   assert.ok(ROBOTS_DISALLOW.includes("/p/"));
   assert.ok(ROBOTS_DISALLOW.includes("/admin"));
 });
+
+test("comparison pages carry a trademark disclaimer", () => {
+  const comparisons = SEO_PAGES.filter((page) => page.slug.endsWith("-alternative"));
+  assert.ok(comparisons.length > 0);
+  for (const page of comparisons) {
+    assert.match(page.disclaimer ?? "", /not affiliated/);
+  }
+});

@@ -78,6 +78,7 @@ const URLS = {
 // crawlers find them from the homepage.
 const SEO_LINKS = [
   { label: "Auto repair shop software", href: "/for/auto-repair-shop-software" },
+  { label: "Affordable Identifix alternative", href: "/for/identifix-alternative" },
   { label: "Mechanic invoice app", href: "/for/mechanic-invoice-app" },
   { label: "Repair order software", href: "/for/repair-order-software" },
   { label: "Small business invoicing", href: "/for/small-business-invoicing-software" },
