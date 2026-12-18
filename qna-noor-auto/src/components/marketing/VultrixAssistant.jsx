@@ -80,7 +80,7 @@ export default function VultrixAssistant(props) {
       invoicesAddon: 10,
       startingPrice: 15,
     },
-    trialDays: props.trialDays || 60,
+    trialDays: props.trialDays || 30,
     phone: props.phone || "",
     phoneHref: props.phoneHref || "",
     shopName: props.shopName || "QNA / Noor Auto Repair",

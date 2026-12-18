@@ -175,6 +175,7 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname === "/forgot-password") return true;
   if (pathname === "/reset-password") return true;
   if (pathname === "/unsubscribe") return true;
+  if (pathname === "/confirm-email") return true;
   if (pathname === "/api/unsubscribe") return true;
   if (pathname === "/terms") return true;
   if (pathname === "/privacy") return true;

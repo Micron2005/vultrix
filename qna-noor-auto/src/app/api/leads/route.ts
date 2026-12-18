@@ -54,12 +54,14 @@ export async function POST(req: Request) {
     };
 
     // Marketing opt-in is an explicit, unticked-by-default checkbox (GDPR).
-    const marketingOptIn = (body as Record<string, unknown>).marketingOptIn === true;
+    // Ticking it only *requests* mail; the lead confirms from the link in the
+    // reply (double opt-in), so nobody can sign someone else up.
+    const optInRequested = (body as Record<string, unknown>).marketingOptIn === true;
 
     let leadId: string | null = null;
     try {
       const lead = await db.marketingLead.create({
-        data: { ...data, marketingOptIn, optInAt: marketingOptIn ? new Date() : null },
+        data: { ...data, optInRequestedAt: optInRequested ? new Date() : null },
       });
       leadId = lead.id;
     } catch (e) {

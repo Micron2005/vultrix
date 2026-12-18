@@ -73,21 +73,38 @@ function signingSecret(env: Env = process.env): string | null {
   return env.INTAKE_SIGNING_SECRET || env.STOCK_SCAN_SIGNING_SECRET || null;
 }
 
-export function leadUnsubscribeToken(leadId: string, env: Env = process.env): string | null {
+function leadToken(purpose: string, leadId: string, env: Env): string | null {
   const secret = signingSecret(env);
   if (!secret) return null;
-  return crypto.createHmac("sha256", secret).update(`lead:${leadId}`).digest("base64url");
+  return crypto.createHmac("sha256", secret).update(`${purpose}:${leadId}`).digest("base64url");
 }
 
-export function verifyLeadUnsubscribeToken(
-  leadId: string,
-  token: string,
-  env: Env = process.env,
-): boolean {
-  const expected = leadUnsubscribeToken(leadId, env);
+function verifyLeadToken(purpose: string, leadId: string, token: string, env: Env): boolean {
+  const expected = leadToken(purpose, leadId, env);
   if (!expected || !token || expected.length !== token.length) return false;
   return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(token));
 }
+
+export function leadUnsubscribeToken(leadId: string, env: Env = process.env): string | null {
+  return leadToken("lead", leadId, env);
+}
+
+export function verifyLeadUnsubscribeToken(leadId: string, token: string, env: Env = process.env): boolean {
+  return verifyLeadToken("lead", leadId, token, env);
+}
+
+/** Double opt-in: the box on the form only *requests* marketing mail; the
+ *  lead must click the confirm link we email them before nurture starts. */
+export function leadConfirmToken(leadId: string, env: Env = process.env): string | null {
+  return leadToken("optin", leadId, env);
+}
+
+export function verifyLeadConfirmToken(leadId: string, token: string, env: Env = process.env): boolean {
+  return verifyLeadToken("optin", leadId, token, env);
+}
+
+/** Auto-replies to the same address are limited to one per this window. */
+export const AUTO_REPLY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export function leadUnsubscribeUrls(base: string, leadId: string, token: string) {
   const qs = `l=${encodeURIComponent(leadId)}&t=${encodeURIComponent(token)}`;
@@ -125,13 +142,17 @@ const utm = (base: string, path: string, campaign: string) =>
   `${base}${path}${path.includes("?") ? "&" : "?"}utm_source=email&utm_medium=lead_followup&utm_campaign=${campaign}`;
 
 /** Instant reply to a lead's contact-form or chat message. Not marketing. */
-export function autoReplyEmail(ctx: Ctx, header: string): EmailContent {
+export function autoReplyEmail(ctx: Ctx, header: string, confirmUrl: string | null = null): EmailContent {
   const body = `
     <h2 style="margin:0 0 8px">Thanks, ${esc(firstName(ctx.name))}, we got your message</h2>
     <p>A real person will reply soon, usually the same day. If it's easier, just reply to this email.</p>
     <p>While you wait, you can click around a live demo shop with sample data, or start a ${ctx.trialDays}-day free trial. Plans start at $${ctx.fromPrice}/month and there's no contract.</p>
     ${button(utm(ctx.base, "/demo", "autoreply"), "Open the live demo")}
-    <p style="margin:0"><a href="${esc(utm(ctx.base, "/signup", "autoreply"))}" style="color:#18181b">Or start your free trial</a></p>`;
+    <p style="margin:0"><a href="${esc(utm(ctx.base, "/signup", "autoreply"))}" style="color:#18181b">Or start your free trial</a></p>${
+      confirmUrl
+        ? `<p style="margin-top:20px">You also asked for a few emails with tips and offers. <a href="${esc(confirmUrl)}" style="color:#18181b">Confirm that here</a>; if you didn't ask, ignore this and you won't get them.</p>`
+        : ""
+    }`;
   const footer = `<p style="margin-top:28px;color:#71717a;font-size:12px">You're getting this because you contacted Vultrix at ${esc(ctx.base.replace(/^https?:\/\//, ""))}. Questions: ${esc(ctx.supportEmail)}</p>`;
   return { subject: "We got your message — Vultrix", html: wrap(header, body, footer) };
 }

@@ -50,6 +50,7 @@ export default async function RootLayout({
   if (
     !user ||
     pathname === "/unsubscribe" ||
+    pathname === "/confirm-email" ||
     pathname === "/home" ||
     pathname === "/status" ||
     pathname.startsWith("/for/") ||

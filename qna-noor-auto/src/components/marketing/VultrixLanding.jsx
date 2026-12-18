@@ -46,7 +46,7 @@ const SITE = {
   brand: "Vultrix",
   owner: "M.S.A.M Enterprise",
   tagline: "One system to run your business — and your life.",
-  trialDays: 60,
+  trialDays: 30,
   annualMonthsFree: 2,
   supportEmail: SUPPORT_EMAIL, // empty = hide email, route to the form
   phone: "571-320-9425",
@@ -171,7 +171,7 @@ const AUTO_FEATURES = [
 ];
 
 const STATS = [
-  { value: 60, suffix: "", label: "Days free to try" },
+  { value: 30, suffix: "", label: "Days free to try" },
   { value: PRICING.startingPrice, prefix: "$", suffix: "", label: "To start, per month" },
   { value: GENERAL_FEATURES.length + AUTO_FEATURES.length, suffix: "+", label: "Tools in one place" },
   { value: 100, suffix: "%", label: "Of your data, exportable" },
@@ -275,7 +275,7 @@ const PLANS = [
 
 const FAQS = [
   { q: "Is there a contract?", a: "No. Vultrix is month-to-month and you can cancel anytime from your billing portal — no calls, no hoops." },
-  { q: "How does the free trial work?", a: "You get 60 days free. You won't be charged until the trial ends, and you can cancel before then at no cost." },
+  { q: "How does the free trial work?", a: "You get 30 days free. You won't be charged until the trial ends, and you can cancel before then at no cost." },
   { q: "What does it cost?", a: "It depends on your account: an Auto Repair Shop is $35/month, a Business is $25/month, and a Personal account is $15/month. Personal accounts can add invoices & customers for $10/month. The Vultrix AI assistant is included on every account when you connect your own OpenAI/Anthropic key at no extra cost." },
   { q: "Which account type should I pick?", a: "Pick Auto Repair Shop for the full shop workflow (repair orders, VIN/parts lookup, technicians). Pick Business to run any other small business with invoices, inventory, and reports. Pick Personal to organize your own money, calendar, and notes." },
   { q: "How does the AI assistant work?", a: "It's a built-in voice & chat assistant that can add calendar events, take notes, and answer questions for any account. Connect your own OpenAI or Anthropic key at no extra cost." },

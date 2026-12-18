@@ -18,11 +18,10 @@ import {
 /**
  * Free-trial length, in days, applied to new subscriptions.
  *
- * LIMITED-TIME PROMO: defaults to 60 days (≈2 months). To change or end the
- * promo without a code change, set BILLING_TRIAL_DAYS in the environment
- * (e.g. BILLING_TRIAL_DAYS=14 to return to the standard 2-week trial).
+ * Defaults to 30 days (first month free). To change it without a code change,
+ * set BILLING_TRIAL_DAYS in the environment (e.g. BILLING_TRIAL_DAYS=14).
  */
-export const TRIAL_DAYS = Number(process.env.BILLING_TRIAL_DAYS ?? 60);
+export const TRIAL_DAYS = Number(process.env.BILLING_TRIAL_DAYS ?? 30);
 
 /**
  * Days a subscription may stay unpaid (past_due/unpaid) before the business is

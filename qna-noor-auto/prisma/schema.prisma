@@ -1856,6 +1856,9 @@ model MarketingLead {
 
   // Lead follow-up (src/lib/leadNurture.ts). Nurture mail goes only to leads
   // who ticked the opt-in box, and stops on unsubscribe, signup or won/lost.
+  // optInRequestedAt: ticked the box. marketingOptIn/optInAt: clicked the
+  // confirm link in the reply (double opt-in). Only confirmed leads get nurture.
+  optInRequestedAt DateTime?
   marketingOptIn Boolean   @default(false)
   optInAt        DateTime?
   unsubscribedAt DateTime?
@@ -1865,6 +1868,7 @@ model MarketingLead {
 
   @@index([createdAt])
   @@index([marketingOptIn, unsubscribedAt])
+  @@index([email])
 }
 
 model StatusIncident {

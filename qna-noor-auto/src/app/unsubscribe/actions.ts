@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { verifyUnsubscribeToken } from "@/lib/announcements";
 import { db } from "@/lib/db";
+import { unsubscribeLeadEmail } from "@/lib/leadFollowup";
 import { verifyLeadUnsubscribeToken } from "@/lib/leadNurture";
 
 export async function confirmAnnouncementUnsubscribe(
@@ -33,10 +34,7 @@ export async function confirmLeadUnsubscribe(formData: FormData): Promise<void> 
   if (!leadId || !verifyLeadUnsubscribeToken(leadId, token)) {
     redirect("/unsubscribe?error=invalid");
   }
-  await db.marketingLead.updateMany({
-    where: { id: leadId, unsubscribedAt: null },
-    data: { unsubscribedAt: new Date() },
-  });
+  await unsubscribeLeadEmail(leadId);
   redirect(
     `/unsubscribe?l=${encodeURIComponent(leadId)}&t=${encodeURIComponent(token)}&done=1`,
   );

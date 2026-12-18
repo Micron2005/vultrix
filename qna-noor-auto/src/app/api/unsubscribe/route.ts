@@ -1,5 +1,6 @@
 import { verifyUnsubscribeToken } from "@/lib/announcements";
 import { db } from "@/lib/db";
+import { unsubscribeLeadEmail } from "@/lib/leadFollowup";
 import { verifyLeadUnsubscribeToken } from "@/lib/leadNurture";
 
 export async function POST(request: Request) {
@@ -46,13 +47,11 @@ async function unsubscribeLead(
   if (!token || !verifyLeadUnsubscribeToken(leadId, token)) {
     return Response.json({ error: "Invalid unsubscribe link." }, { status: 400 });
   }
-  const body = new URLSearchParams(await request.text());
-  if (body.get("List-Unsubscribe") !== "One-Click") {
+  // RFC 8058 senders may post urlencoded or multipart; formData() reads both.
+  const body = await request.formData().catch(() => null);
+  if (body?.get("List-Unsubscribe") !== "One-Click") {
     return Response.json({ error: "Invalid one-click request." }, { status: 400 });
   }
-  await db.marketingLead.updateMany({
-    where: { id: leadId, unsubscribedAt: null },
-    data: { unsubscribedAt: new Date() },
-  });
+  await unsubscribeLeadEmail(leadId);
   return new Response(null, { status: 204 });
 }

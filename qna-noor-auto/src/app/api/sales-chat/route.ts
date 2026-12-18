@@ -55,12 +55,13 @@ export async function POST(req: Request) {
   const config = salesAssistantConfig();
   if (!config) return NextResponse.json({ error: "disabled" }, { status: 503 });
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!allow(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-
   const body = (await req.json().catch(() => null)) as { messages?: unknown } | null;
   const messages = sanitizeSalesChat(body?.messages);
   if (!messages) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+
+  // Count only requests that would reach the model.
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!allow(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   const landing = await getLandingConfig().catch(() => null);
   const system = salesSystemPrompt({

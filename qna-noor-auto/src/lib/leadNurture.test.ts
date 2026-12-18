@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   autoReplyEmail,
+  leadConfirmToken,
   leadFollowupEnabled,
   leadUnsubscribeToken,
   listUnsubscribeHeaders,
@@ -10,6 +11,7 @@ import {
   NURTURE_STEP_COUNT,
   nurtureDecision,
   nurtureEmail,
+  verifyLeadConfirmToken,
   verifyLeadUnsubscribeToken,
   type NurtureLead,
 } from "./leadNurture";
@@ -75,8 +77,19 @@ test("nurture emails carry unsubscribe link and postal address, and escape names
   assert.equal(headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
 });
 
-test("auto-reply greets by first name, escaped", () => {
+test("auto-reply greets by first name, escaped, and adds confirm link only when asked", () => {
   const email = autoReplyEmail(ctx, "");
   assert.match(email.html, /Thanks, Pat,/);
   assert.match(email.html, /\/demo\?utm_source=email/);
+  assert.doesNotMatch(email.html, /Confirm that here/);
+  assert.match(autoReplyEmail(ctx, "", "https://vultrix.net/confirm-email?l=1&t=x").html, /Confirm that here/);
+});
+
+test("confirm and unsubscribe tokens are not interchangeable", () => {
+  const env = { INTAKE_SIGNING_SECRET: "s3cret" };
+  const unsub = leadUnsubscribeToken("lead_1", env)!;
+  const confirm = leadConfirmToken("lead_1", env)!;
+  assert.notEqual(unsub, confirm);
+  assert.equal(verifyLeadConfirmToken("lead_1", confirm, env), true);
+  assert.equal(verifyLeadConfirmToken("lead_1", unsub, env), false);
 });

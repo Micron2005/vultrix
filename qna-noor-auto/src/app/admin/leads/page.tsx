@@ -164,7 +164,9 @@ export default async function LeadsPage({
                           ? "unsubscribed"
                           : lead.marketingOptIn
                             ? `opted in, nurture ${lead.nurtureStep}/${NURTURE_STEP_COUNT}`
-                            : "no marketing opt-in"}
+                            : lead.optInRequestedAt
+                              ? "opt-in not confirmed yet"
+                              : "no marketing opt-in"}
                       </span>
                     </div>
 

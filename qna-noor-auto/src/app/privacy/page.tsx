@@ -78,9 +78,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               If you contact us through our website, we use your name and email
-              to reply. We send marketing emails only if you tick the box asking
-              for them, and every marketing email has an unsubscribe link that
-              works immediately.
+              to reply. We send marketing emails only if you tick the box asking for them and then confirm from the email we send you, and every marketing email has an unsubscribe link that works immediately.
             </p>
           </Section>
 
