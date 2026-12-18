@@ -33,8 +33,23 @@ export const DEFAULT_MAIL_FROM = `${APP_NAME} <${NOREPLY_EMAIL}>`;
 /** Jurisdiction whose law governs the Terms (override per deploy). */
 export const LEGAL_GOVERNING_LAW =
   process.env.NEXT_PUBLIC_LEGAL_GOVERNING_LAW?.trim() ||
-  "the State of Texas, United States";
+  "the Commonwealth of Virginia, United States";
 
 /** Last-updated date shown on the legal pages. */
 export const LEGAL_LAST_UPDATED =
-  process.env.NEXT_PUBLIC_LEGAL_LAST_UPDATED?.trim() || "June 16, 2026";
+  process.env.NEXT_PUBLIC_LEGAL_LAST_UPDATED?.trim() || "December 18, 2026";
+
+/**
+ * Mailing address for legal notices and the CAN-SPAM footer. Set
+ * NEXT_PUBLIC_LEGAL_POSTAL_ADDRESS (or MARKETING_POSTAL_ADDRESS) in production;
+ * when unset, the legal pages point people to the contact email instead.
+ */
+export const LEGAL_POSTAL_ADDRESS =
+  process.env.NEXT_PUBLIC_LEGAL_POSTAL_ADDRESS?.trim() ||
+  process.env.MARKETING_POSTAL_ADDRESS?.trim() ||
+  "";
+
+/** County used for court venue in the Terms (Virginia). */
+export const LEGAL_VENUE =
+  process.env.NEXT_PUBLIC_LEGAL_VENUE?.trim() ||
+  "the state courts of Virginia, or the U.S. District Court for the district in Virginia where we are based";

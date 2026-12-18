@@ -135,8 +135,15 @@ export default async function BillingPage({
               <form action={openBillingPortal}>
                 <Button type="submit">Manage billing</Button>
                 <p className="mt-2 text-xs text-zinc-500">
-                  Update your card, view invoices, or cancel. Opens
+                  Update your card, view invoices, or{" "}
+                  <strong>cancel your subscription</strong> (choose
+                  &ldquo;Cancel subscription&rdquo; on the next page). Opens
                   Stripe&apos;s secure billing portal.
+                </p>
+                <p className="mt-2 text-xs text-zinc-500">
+                  Your plan renews every month at ${monthlyPrice + (org.musicAddon ? MUSIC_ADDON_PRICE_USD : 0)}/month (plus any applicable tax)
+                  until you cancel. Canceling stops future charges and you keep
+                  access until the end of the period you paid for.
                 </p>
               </form>
             </div>

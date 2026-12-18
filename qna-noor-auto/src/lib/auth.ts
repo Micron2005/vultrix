@@ -179,6 +179,7 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname === "/api/unsubscribe") return true;
   if (pathname === "/terms") return true;
   if (pathname === "/privacy") return true;
+  if (pathname === "/accessibility") return true;
   if (pathname === "/status") return true;
   // SEO: crawler files and the public "/for/<slug>" landing pages.
   if (pathname === "/robots.txt") return true;

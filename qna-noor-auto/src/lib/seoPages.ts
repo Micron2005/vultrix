@@ -59,7 +59,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
     slug: "identifix-alternative",
     title: "Affordable Identifix Alternative for Repair Shops | Vultrix",
     description:
-      "Looking for a cheaper alternative to Identifix? Vultrix is shop software plus vehicle intel for one flat monthly price, with a built-in Identifix import.",
+      "Looking for an affordable alternative to Identifix? Vultrix is shop software plus vehicle intel for one flat monthly price, with a built-in Identifix import.",
     account: "AUTO_SHOP",
     kicker: "An affordable alternative to Identifix",
     h1: "Shop software that doesn't cost a fortune every month",
@@ -477,7 +477,7 @@ export function siteUrl(): string {
 }
 
 /** Public, indexable paths (besides the /for pages) for the sitemap. */
-export const PUBLIC_INDEXABLE_PATHS = ["/", "/signup", "/terms", "/privacy", "/status"] as const;
+export const PUBLIC_INDEXABLE_PATHS = ["/", "/signup", "/terms", "/privacy", "/accessibility", "/status"] as const;
 
 /** Paths crawlers should skip: private app pages and per-customer links. */
 export const ROBOTS_DISALLOW = [

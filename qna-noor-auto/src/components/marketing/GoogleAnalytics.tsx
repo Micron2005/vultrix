@@ -1,19 +1,13 @@
-import Script from "next/script";
 import { gaMeasurementId } from "@/lib/siteAnalytics";
+import AnalyticsConsent from "./AnalyticsConsent";
 
-/** GA4 tag for public pages. Renders nothing unless NEXT_PUBLIC_GA_MEASUREMENT_ID is set. */
+/**
+ * GA4 tag and cookie notice for public pages. Renders nothing unless
+ * NEXT_PUBLIC_GA_MEASUREMENT_ID is set. The tag itself loads client-side only
+ * for visitors without a privacy signal or opt-out (see AnalyticsConsent).
+ */
 export default function GoogleAnalytics() {
   const id = gaMeasurementId();
   if (!id) return null;
-  return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
-        strategy="afterInteractive"
-      />
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');`}
-      </Script>
-    </>
-  );
+  return <AnalyticsConsent measurementId={id} />;
 }

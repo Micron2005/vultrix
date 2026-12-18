@@ -72,6 +72,7 @@ const URLS = {
   demo: "/demo", // live, self-resetting demo sandbox
   terms: "/terms",
   privacy: "/privacy",
+  accessibility: "/accessibility",
   status: "/status",
   shopName: "QNA / Noor Auto Repair",
   shopUrl: "https://qna-noorautorepair.com", 
@@ -1403,15 +1404,19 @@ const Footer = () => {
           </div>
         </div>
         <div className="mt-12 pt-6 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-zinc-500">© {year} {cfg.site.owner}. All rights reserved.</p>
+          <p className="text-xs text-zinc-400">© {year} {cfg.site.owner}. All rights reserved.</p>
           <div className="flex items-center gap-6 text-xs">
             <a href={URLS.terms} className="text-zinc-400 hover:text-white">{cfg.footer.termsLabel}</a>
             <a href={URLS.privacy} className="text-zinc-400 hover:text-white">{cfg.footer.privacyLabel}</a>
+            <a href={URLS.accessibility} className="text-zinc-400 hover:text-white">Accessibility</a>
             <a href={URLS.status} className="text-zinc-400 hover:text-white">{cfg.footer.statusLabel}</a>
           </div>
         </div>
+        <p className="mt-4 text-[11px] leading-relaxed text-zinc-400">
+          Vehicle info, recalls, known fixes and AI answers are for reference only, not OEM repair procedures. Always confirm with the manufacturer&apos;s service information. Identifix and other product names are trademarks of their owners; Vultrix is not affiliated with or endorsed by them.
+        </p>
         <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs">
-          {SEO_LINKS.map((l) => (<a key={l.href} href={l.href} className="text-zinc-500 hover:text-white">{l.label}</a>))}
+          {SEO_LINKS.map((l) => (<a key={l.href} href={l.href} className="text-zinc-400 hover:text-white">{l.label}</a>))}
         </div>
       </div>
     </footer>
@@ -1495,7 +1500,7 @@ export default function VultrixLanding({ trialDays = SITE.trialDays, config = DE
     <LandingConfigContext.Provider value={cfg}>
       <div className="min-h-screen bg-[var(--vx-light)] overflow-x-hidden" style={style}>
         <Navbar />
-        <main>
+        <main id="main">
           {cfg.order.map((entry) => entry.enabled ? (
             <div key={entry.id}>{sections[entry.id] || customSections[entry.id] || null}</div>
           ) : null)}

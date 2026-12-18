@@ -62,7 +62,7 @@ function respond(raw, cfg) {
     return { text: cfg.shopUrl ? `Need actual auto repair? ${cfg.brand} is built by the crew at ${cfg.shopName} \u2014 check them out at ${cfg.shopUrl}.` : `Fun fact: ${cfg.brand} is built by a working shop, ${cfg.shopName}. Their website is coming soon.`, quick: ["Features", "Talk to a human"] };
 
   if (has("hi", "hey", "hello", "yo ", "sup", "good morning", "good afternoon"))
-    return { text: `Hey! I am the ${cfg.brand} assistant. Ask me about pricing, features, the free trial, or how it works \u2014 or I can connect you with a human.`, quick: ["Pricing", "Free trial", "Features", "Talk to a human"] };
+    return { text: `Hey! I am the ${cfg.brand} assistant, an automated bot (not a person). Ask me about pricing, features, the free trial, or how it works \u2014 or I can connect you with a human.`, quick: ["Pricing", "Free trial", "Features", "Talk to a human"] };
 
   if (has("thank", "thanks", "appreciate", "cool", "great", "awesome", "nice", "ok", "okay"))
     return { text: "Anytime! Anything else I can help with?", quick: ["Pricing", "Free trial", "Talk to a human"] };
@@ -92,7 +92,7 @@ export default function VultrixAssistant(props) {
   const [messages, setMessages] = useState([
     {
       role: "bot",
-      text: `Hi! I am the ${cfg.brand} assistant \u2014 here to answer quick questions about the software. What can I help with?`,
+      text: `Hi! I am the ${cfg.brand} assistant, an automated bot (not a person), here to answer quick questions about the software. What can I help with?`,
       quick: ["Pricing", "Free trial", "AI assistant", "How it works", "Talk to a human"],
     },
   ]);

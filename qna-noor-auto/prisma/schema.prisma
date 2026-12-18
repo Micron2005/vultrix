@@ -1284,6 +1284,9 @@ model Organization {
   // your trial ends" banner. Defaults to true so older accounts, which all
   // entered a card at checkout, never see it.
   hasPaymentMethod     Boolean   @default(true)
+  // When we emailed the "your free trial ends soon" reminder (auto-renewal
+  // law: tell people before a free trial turns into a paid subscription).
+  trialReminderSentAt  DateTime?
 
   // --- Stripe Connect (let this shop's customers pay it online) ------------
   // The shop's own connected Stripe account (acct_…). Funds from customer
