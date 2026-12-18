@@ -228,6 +228,10 @@ need a subscription).
 | `BILLING_GRACE_DAYS` | *(optional)* days unpaid before auto-suspend (default `3`) | you pick |
 | `LEAD_FOLLOWUP_ENABLED` | *(optional)* `1` turns on the instant reply to website leads and the 3-email nurture series for leads who ticked the marketing opt-in (sent by the daily reminders cron). Off by default | you pick |
 | `MARKETING_POSTAL_ADDRESS` | Required for nurture emails (CAN-SPAM): the business postal address printed in each marketing email's footer. Nurture won't send without it | your business address |
+| `SALES_ASSISTANT_ENABLED` | *(optional)* `1` lets the website chat answer with Claude (`/api/sales-chat`). Off by default; the chat uses its built-in answers when off or on any error | you pick |
+| `SALES_ASSISTANT_ANTHROPIC_KEY` | Anthropic API key for the website chat. Set a monthly spend limit on it in the Anthropic Console | https://console.anthropic.com |
+| `SALES_ASSISTANT_MODEL` | *(optional)* model id, default `claude-opus-5-5` | you pick |
+| `SALES_ASSISTANT_DAILY_CAP` | *(optional)* best-effort per-instance daily message cap, default `500` | you pick |
 | `NEXT_PUBLIC_BASE_URL` | *(optional)* canonical site URL for Stripe redirects; auto-derived from the request if unset | e.g. `https://yourdomain.com` |
 
 ### 1. Get your Stripe key
