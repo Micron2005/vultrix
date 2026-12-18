@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, makeToken } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, makeToken, userIdFromToken } from "@/lib/auth";
 import { seedDemo, DEMO_USER_ID } from "@/lib/demo";
 
 // Public entry point for the live demo. Each visit wipes + re-seeds the demo
@@ -9,6 +10,14 @@ import { seedDemo, DEMO_USER_ID } from "@/lib/demo";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  // Someone already signed in to a real account (e.g. clicking "Try the live
+  // demo" on the landing page from the app) keeps their session: the demo
+  // would otherwise replace the cookie that every tab shares.
+  const current = userIdFromToken((await cookies()).get(SESSION_COOKIE)?.value);
+  if (current && current !== DEMO_USER_ID) {
+    return NextResponse.redirect(new URL("/", req.url), { status: 303 });
+  }
+
   await seedDemo();
 
   const res = NextResponse.redirect(new URL("/", req.url), { status: 303 });
