@@ -66,6 +66,20 @@ function senderDomain(): string {
   return match?.[1]?.toLowerCase() ?? "";
 }
 
+async function resendErrorName(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json();
+    return body &&
+      typeof body === "object" &&
+      "name" in body &&
+      typeof body.name === "string"
+      ? body.name
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function checkEmailUncached(): Promise<StatusCheck> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -86,23 +100,32 @@ async function checkEmailUncached(): Promise<StatusCheck> {
       }),
       CHECK_TIMEOUT_MS,
     );
-    if (response.status === 401) {
-      return {
-        key: "email",
-        label: "Email",
-        state: "down",
-        detail: "API key rejected",
-      };
-    }
-    if (response.status === 400 || response.status === 403) {
-      return {
-        key: "email",
-        label: "Email",
-        state: "operational",
-        detail: "Sending configured (key can't read domain status)",
-      };
-    }
     if (!response.ok) {
+      const errorName = await resendErrorName(response);
+      // A valid send-only key gets 401 restricted_api_key on /domains.
+      // An inactive key gets 403 restricted_api_key, and a deleted or
+      // malformed key gets 400 validation_error: both mean sends will fail.
+      if (errorName === "restricted_api_key" && response.status === 401) {
+        return {
+          key: "email",
+          label: "Email",
+          state: "operational",
+          detail: "Sending configured (key can't read domain status)",
+        };
+      }
+      if (
+        errorName === "validation_error" ||
+        errorName === "restricted_api_key" ||
+        response.status === 401 ||
+        response.status === 403
+      ) {
+        return {
+          key: "email",
+          label: "Email",
+          state: "down",
+          detail: "API key rejected",
+        };
+      }
       return {
         key: "email",
         label: "Email",
