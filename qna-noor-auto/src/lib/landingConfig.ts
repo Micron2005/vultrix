@@ -63,6 +63,7 @@ export type LandingSectionId =
   | "audiences"
   | "founder"
   | "features"
+  | "demoVideos"
   | "deepDives"
   | "stats"
   | "import"
@@ -250,7 +251,7 @@ export type LandingConfig = {
 
 const builtInOrder: LandingSectionId[] = [
   "hero", "credibility", "whatIs", "audiences", "founder", "features",
-  "deepDives", "stats", "import", "shopRecommendation", "roadmap", "pricing",
+  "demoVideos", "deepDives", "stats", "import", "shopRecommendation", "roadmap", "pricing",
   "comparison", "faq", "contact", "finalCta",
 ];
 
@@ -640,9 +641,15 @@ export function normalizeLandingConfig(raw: unknown): LandingConfig {
       seen.add(entry.id);
       return true;
     }) as { id: string; enabled: boolean }[];
-    for (const id of builtInOrder) {
-      if (!seen.has(id)) order.push({ id, enabled: true });
-    }
+    // A built-in section added after this config was saved goes in its default
+    // spot (right after the section that precedes it), not at the bottom.
+    builtInOrder.forEach((id, idx) => {
+      if (seen.has(id)) return;
+      const prev = builtInOrder.slice(0, idx).reverse().find((p) => seen.has(p));
+      const at = prev ? order.findIndex((e) => e.id === prev) + 1 : 0;
+      order.splice(at, 0, { id, enabled: true });
+      seen.add(id);
+    });
     for (const id of customIds) {
       if (!seen.has(id)) order.push({ id, enabled: true });
     }

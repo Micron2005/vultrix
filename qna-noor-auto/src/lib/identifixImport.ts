@@ -72,6 +72,8 @@ export type ParsedInvoice = {
   licensePlate: string | null;
   odometer: number | null;
   customerNotes: string | null;
+  /** "Note:" rows printed between job lines (recommendations, warranty text). */
+  lineNotes: string[];
   technicians: string[];
   jobs: {
     lines: {
@@ -379,6 +381,7 @@ export function parseInvoices(raw: string): {
       licensePlate: null,
       odometer: null,
       customerNotes: null,
+      lineNotes: [],
       technicians: [],
       jobs: [],
       totals: {
@@ -447,6 +450,10 @@ export function parseInvoices(raw: string): {
         parsingJob = { lines: [], jobTotal: 0 };
         expectingLines = true;
         expectingTechs = false;
+      } else if (key === "Note:") {
+        // Free-text note printed inside the job table. Not a billable line.
+        if (val) inv.lineNotes.push(val);
+        expectingTechs = false;
       } else if (expectingLines && parsingJob && key) {
         // A numbered job line. Columns:
         //   Number, Type, Part#/OpCode/TaxOption, Description, Qty, Unit Price, Total
@@ -506,13 +513,98 @@ export function parseInvoices(raw: string): {
   return { invoices, errors };
 }
 
-function parseMoney(s: string): number {
-  const cleaned = String(s ?? "")
+export type InvoiceRoLines = {
+  labor: { description: string; hours: number; rate: number; sortOrder: number }[];
+  parts: { description: string; quantity: number; unitPrice: number; sortOrder: number }[];
+  fees: { description: string; amount: number; sortOrder: number }[];
+  taxRate: number;
+  discount: number;
+};
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Turn a parsed Identifix invoice into Vultrix RO lines whose computed total
+ * (see computeTotals) matches the invoice's Grand Total:
+ *   - Fee-type job lines become fee lines (untaxed), not parts.
+ *   - Flat-rate lines with no qty/rate keep their line total.
+ *   - Shop supplies become a fee line.
+ *   - Tax is a dollar amount in Identifix; we back out the rate on the
+ *     labor+parts base. If there is no base, it's carried as a fee line.
+ *   - Discount carries over.
+ */
+export function invoiceToRoLines(inv: ParsedInvoice): InvoiceRoLines {
+  const out: InvoiceRoLines = { labor: [], parts: [], fees: [], taxRate: 0, discount: 0 };
+  let sort = 0;
+  let lineDiscount = 0;
+  for (let ji = 0; ji < inv.jobs.length; ji++) {
+    const job = inv.jobs[ji];
+    const jobPrefix = inv.jobs.length > 1 ? `Job ${ji + 1}: ` : "";
+    for (const line of job.lines) {
+      const type = (line.type ?? "").toLowerCase();
+      const qty = line.quantity || 0;
+      const unit = line.unitPrice || 0;
+      const total = line.total || 0;
+      // Use the printed line total when qty x unit doesn't reproduce it
+      // (flat-rate labor is exported as qty 0, rate $0, total $130).
+      let q = qty;
+      let u = unit;
+      if (!(qty > 0 && Math.abs(qty * unit - total) <= 0.01)) {
+        q = qty > 0 ? qty : 1;
+        u = round2(total / q);
+        if (Math.abs(q * u - total) > 0.001) {
+          q = 1;
+          u = total;
+        }
+      }
+      if (type === "discount") {
+        // Discount lines print as qty 1, unit $X, total ($X).
+        lineDiscount += Math.abs(total || q * u);
+        continue;
+      }
+      if (type === "labor") {
+        out.labor.push({ description: jobPrefix + (line.description || "Labor"), hours: q, rate: u, sortOrder: sort++ });
+      } else if (type === "fee") {
+        out.fees.push({ description: jobPrefix + (line.description || "Fee"), amount: total || q * u, sortOrder: sort++ });
+      } else {
+        out.parts.push({ description: jobPrefix + (line.description || "Part"), quantity: q, unitPrice: u, sortOrder: sort++ });
+      }
+    }
+  }
+  if (inv.totals.shopSupplies > 0) {
+    out.fees.push({ description: "Shop supplies & hazardous materials", amount: inv.totals.shopSupplies, sortOrder: sort++ });
+  }
+  // The summary "Discount" row repeats the discount lines' sum, so take the
+  // larger of the two rather than adding them.
+  out.discount = round2(Math.max(Math.abs(inv.totals.discount), lineDiscount));
+  if (inv.totals.tax > 0) {
+    const base =
+      out.labor.reduce((s, l) => s + l.hours * l.rate, 0) +
+      out.parts.reduce((s, p) => s + p.quantity * p.unitPrice, 0) -
+      out.discount;
+    if (base > 0.009) {
+      out.taxRate = (inv.totals.tax / base) * 100;
+    } else {
+      out.fees.push({ description: "Sales tax", amount: inv.totals.tax, sortOrder: sort++ });
+    }
+  }
+  return out;
+}
+
+export function parseMoney(s: string): number {
+  let cleaned = String(s ?? "")
     .replace(/[$,\s]/g, "")
     .trim();
   if (!cleaned) return 0;
+  // Accounting negatives: "(323.83)" means -323.83.
+  let sign = 1;
+  const paren = cleaned.match(/^\((.*)\)$/);
+  if (paren) {
+    sign = -1;
+    cleaned = paren[1];
+  }
   const n = parseFloat(cleaned);
-  return isFinite(n) ? n : 0;
+  return isFinite(n) ? sign * n : 0;
 }
 
 /** Minimal CSV tokenizer — preserves empty rows and quoted commas. */

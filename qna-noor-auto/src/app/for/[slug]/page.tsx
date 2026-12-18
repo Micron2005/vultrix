@@ -5,6 +5,24 @@ import { APP_NAME, SUPPORT_EMAIL } from "@/lib/branding";
 import { priceForAccount, TRIAL_DAYS } from "@/lib/billing";
 import { findSeoPage, SEO_PAGES, siteUrl } from "@/lib/seoPages";
 import VoiceAgentWidget from "@/components/marketing/VoiceAgentWidget";
+import DemoVideos from "@/components/marketing/DemoVideos";
+
+// Which demo video(s) to show on each /for page. Pages not listed (non-auto
+// audiences) show none.
+const DEMO_VIDEOS_FOR: Record<string, string[]> = {
+  "auto-repair-shop-software": ["ro-to-paid", "inspection"],
+  "identifix-alternative": ["ro-to-paid", "inspection"],
+  "mechanic-invoice-app": ["ro-to-paid"],
+  "repair-order-software": ["ro-to-paid"],
+  "auto-repair-estimate-software": ["ro-to-paid", "inspection"],
+  "digital-vehicle-inspection-software": ["inspection"],
+  "mobile-mechanic-software": ["ro-to-paid"],
+  "affordable-shop-management-software": ["ro-to-paid", "inspection"],
+  "how-to-get-customer-approval-for-auto-repairs": ["inspection"],
+  "how-to-get-paid-faster-auto-repair": ["ro-to-paid"],
+  "how-to-switch-shop-management-software": ["ro-to-paid"],
+  "how-to-choose-auto-repair-shop-software": ["ro-to-paid", "inspection"],
+};
 
 export function generateStaticParams() {
   return SEO_PAGES.map((page) => ({ slug: page.slug }));
@@ -127,6 +145,14 @@ export default async function SeoLandingPage({
             </p>
           </div>
         </section>
+
+        {DEMO_VIDEOS_FOR[page.slug] ? (
+          <DemoVideos
+            ids={DEMO_VIDEOS_FOR[page.slug]}
+            title="Watch it in 20 seconds"
+            className="bg-white"
+          />
+        ) : null}
 
         <section className="mx-auto max-w-5xl px-4 py-14">
           <h2 className="text-2xl font-bold tracking-tight">Sound familiar?</h2>
