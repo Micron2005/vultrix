@@ -39,12 +39,12 @@ async function baseUrl(): Promise<string> {
  * therefore never yields a half-finished account or ties up a username.
  */
 export async function startSignup(formData: FormData) {
-  // The ?type= shortcut from the signup link, kept across error redirects and
-  // a canceled checkout so a shop isn't sent back through the extra questions.
+  // The ?type=auto shortcut from the signup link, kept across error redirects
+  // and a canceled checkout so a shop isn't sent back through the extra
+  // questions. Business/personal shortcuts only preselect a plan the user can
+  // change, so on retry the wizard restores their saved choice instead.
   const presetRaw = String(formData.get("preset") ?? "").trim().toLowerCase();
-  const preset = ["auto", "business", "personal"].includes(presetRaw)
-    ? presetRaw
-    : "";
+  const preset = presetRaw === "auto" ? presetRaw : "";
   const fail: (params: Record<string, string>) => never = (params) =>
     back(preset ? { type: preset, ...params } : params);
   if (!billingConfigured()) {
