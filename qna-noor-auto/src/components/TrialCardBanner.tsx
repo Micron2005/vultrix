@@ -23,7 +23,7 @@ export function TrialCardBanner({
       role="region"
       aria-label="Free trial notice"
       data-testid="trial-card-banner"
-      className={`no-print border-b px-4 py-2 sm:px-6 ${pastDue ? "border-red-200 bg-red-50" : "border-violet-200 bg-violet-50"}`}
+      className={`no-print border-b px-4 py-2 sm:px-6 ${pastDue ? "border-red-200 bg-red-50" : "border-[var(--vx-accent-100)] bg-[var(--vx-accent-50)]"}`}
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-zinc-900">{message}</p>
