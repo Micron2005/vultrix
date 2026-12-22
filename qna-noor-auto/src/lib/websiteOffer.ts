@@ -12,7 +12,7 @@ export const WEBSITE_PRICE_CENTS = 35_000;
 export const WEBSITE_FREE_SLOTS = 5;
 export const WEBSITE_FREE_VULTRIX_MONTHS = 12;
 /** Bump when /websites/terms changes in a way a buyer should re-accept. */
-export const WEBSITE_TERMS_VERSION = "2026-12-18";
+export const WEBSITE_TERMS_VERSION = "2026-12-22";
 
 export const WEBSITE_PLANS = ["PAID", "PROMO"] as const;
 export type WebsitePlan = (typeof WEBSITE_PLANS)[number];
