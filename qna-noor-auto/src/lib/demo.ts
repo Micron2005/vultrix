@@ -71,7 +71,7 @@ export async function seedDemo(): Promise<void> {
       status: "ACTIVE",
       subscriptionStatus: "trialing",
       billingEmail: "demo@vultrix.net",
-      trialEndsAt: daysFromNow(60),
+      trialEndsAt: daysFromNow(30),
     },
   });
   await db.user.create({
