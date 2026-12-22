@@ -36,6 +36,7 @@ type NavProps = {
   navDefault?: string | null;
   mode?: NavMode;
   utilities?: NavUtilityPlacement;
+  salesCalls?: "off" | "on" | "only";
 };
 
 function matchesPath(pathname: string, href: string): boolean {
@@ -72,6 +73,7 @@ export function Nav({
   navDefault,
   mode,
   utilities,
+  salesCalls = "off",
 }: NavProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -121,6 +123,7 @@ export function Nav({
         canManageUsers: Boolean(canManageUsers),
         aiAssistantEnabled,
         focusPacks,
+        salesCalls,
       })
   ).map((item) => {
     const label = navItemLabel(item, { accountType, enabledFeatures });

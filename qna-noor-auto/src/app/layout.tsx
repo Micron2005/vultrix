@@ -23,7 +23,7 @@ import {
   APPEARANCE_COOKIE,
   readAppearanceCookie,
 } from "@/lib/appearanceCookie";
-import { resolveNavLayout } from "@/lib/navLayout";
+import { resolveNavLayout, salesCallsNavMode } from "@/lib/navLayout";
 import GoogleAnalytics from "@/components/marketing/GoogleAnalytics";
 import { googleSiteVerification, isAnalyticsPath } from "@/lib/siteAnalytics";
 
@@ -182,6 +182,10 @@ export default async function RootLayout({
             navDefault={organization?.navDefault}
             mode={navLayout.mode}
             utilities={navLayout.utilities}
+            salesCalls={salesCallsNavMode(
+              user.salesCallsEnabled,
+              canManageUsers(user.role),
+            )}
           />
           <main id="main" className="flex-1 min-w-0 overflow-auto pt-14 lg:pt-0 print:pl-0">
             {isDemoOrg(user.orgId) && <DemoBanner />}

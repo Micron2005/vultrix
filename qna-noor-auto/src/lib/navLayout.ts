@@ -25,6 +25,7 @@ type NavLabelOptions = {
 
 export const NAV_ITEMS: NavCatalogItem[] = [
   { href: "/", label: "Dashboard", required: true },
+  { href: "/calls", label: "Calls" },
   { href: "/customers", label: "Customers", feature: "customers" },
   { href: "/businesses", label: "Businesses", feature: "customers" },
   { href: "/vehicles", label: "Vehicles", feature: "vehicles" },
@@ -59,7 +60,19 @@ type NavEligibilityOptions = {
   canManageUsers: boolean;
   aiAssistantEnabled: boolean;
   focusPacks: readonly string[];
+  // Sales calling workspace: "on" adds Calls, "only" shows nothing else
+  // (callers in Vultrix's own sales account).
+  salesCalls?: "off" | "on" | "only";
 };
+
+/** How the Calls workspace shows in the nav for this user. */
+export function salesCallsNavMode(
+  salesCallsEnabled: boolean,
+  canManageUsers: boolean,
+): "off" | "on" | "only" {
+  if (!salesCallsEnabled) return "off";
+  return canManageUsers ? "on" : "only";
+}
 
 const STAFF_HIDDEN_HREFS = new Set([
   "/expenses",
@@ -76,10 +89,16 @@ export function getEligibleNavItems({
   canManageUsers,
   aiAssistantEnabled,
   focusPacks,
+  salesCalls = "off",
 }: NavEligibilityOptions): NavCatalogItem[] {
   const features = new Set(enabledFeatures);
 
+  if (salesCalls === "only") {
+    return NAV_ITEMS.filter((item) => item.href === "/calls");
+  }
+
   return NAV_ITEMS.filter((item) => {
+    if (item.href === "/calls") return salesCalls === "on";
     if (item.href === "/settings/users")
       return canManageUsers && accountType !== "PERSONAL";
     if (item.href === "/billing") return canManageUsers;

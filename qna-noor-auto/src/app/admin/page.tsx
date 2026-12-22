@@ -20,6 +20,7 @@ import {
   extendTrial,
   renameBusiness,
   setFreeAccount,
+  setSalesCalls,
   setBusinessStatus,
   adminResetUserPassword,
 } from "./actions";
@@ -39,6 +40,8 @@ const NOTICES: Record<string, string> = {
   "trial-extended": "Free trial extended.",
   "free-on": "Free account on — Stripe subscription canceled, never billed.",
   "free-off": "Free account off — normal billing with a fresh free trial.",
+  "sales-on": "Sales calling turned on. Sign in as that account's owner to import the call list.",
+  "sales-off": "Sales calling turned off. Its call list is kept.",
   "password-reset": "Password updated. Share the new password with the owner.",
 };
 
@@ -292,6 +295,31 @@ export default async function AdminPage({
                         {org.billingExempt
                           ? `Starts a normal subscription with a fresh ${TRIAL_DAYS}-day trial${org.stripeCustomerId ? " on the saved card." : "."}`
                           : "Cancels the Stripe subscription. Access stays on forever, never charged."}
+                      </p>
+                    </form>
+
+                    <form
+                      action={setSalesCalls}
+                      className="flex flex-wrap items-center gap-2 rounded-md border border-zinc-200 p-2"
+                    >
+                      <input type="hidden" name="orgId" value={org.id} />
+                      <input
+                        type="hidden"
+                        name="enabled"
+                        value={org.salesCallsEnabled ? "off" : "on"}
+                      />
+                      <button
+                        type="submit"
+                        className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+                      >
+                        {org.salesCallsEnabled
+                          ? "Turn off sales calling"
+                          : "Turn on sales calling"}
+                      </button>
+                      <p className="text-xs text-zinc-500">
+                        {org.salesCallsEnabled
+                          ? "This account has the Calls workspace. Its staff logins only see the call list and script."
+                          : "Only for Vultrix's own sales account: adds a shared call list, script and call log."}
                       </p>
                     </form>
 

@@ -15,5 +15,7 @@ export default async function HomePage({
   const user = await getCurrentUser();
   if (!user) return <VultrixLanding trialDays={TRIAL_DAYS} config={await getLandingConfig()} />;
   if (!user.orgId) redirect("/admin");
+  // Callers in the sales account only use the Calls workspace.
+  if (user.salesCallsEnabled && user.role === "STAFF") redirect("/calls");
   return <Dashboard user={user} searchParams={searchParams} />;
 }

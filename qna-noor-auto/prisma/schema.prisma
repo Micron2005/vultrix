@@ -1313,6 +1313,11 @@ model Organization {
   // utm tags from the signup URL, "source / medium / campaign".
   signupUtm          String?
 
+  // Sales calling workspace (/calls): a shared call list, script and call log
+  // for people selling Vultrix by phone. Only the platform admin turns it on,
+  // and only for Vultrix's own internal sales account.
+  salesCallsEnabled  Boolean   @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1374,6 +1379,8 @@ model Organization {
   inspections       Inspection[]
   emailLogs         EmailLog[]
   announcementRecipients AnnouncementRecipient[]
+  salesProspects    SalesProspect[]
+  salesCalls        SalesCall[]
 
   @@index([status])
   @@index([referredByOrgId])
@@ -2050,4 +2057,64 @@ model WebsiteOrder {
 
   @@index([createdAt])
   @@index([plan, status])
+}
+
+// A business on the sales call list (/calls). Scoped to the sales account's
+// org; callers in that org share one list. phoneKey (last 10 digits) keeps
+// one row per number so a re-import updates instead of duplicating.
+model SalesProspect {
+  id           String       @id @default(cuid())
+  orgId        String
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  listNumber   Int?
+  priority     String       @default("")
+  shopName     String
+  phone        String
+  phoneKey     String
+  city         String       @default("")
+  state        String       @default("")
+  address      String       @default("")
+  website      String       @default("")
+  // NEW | NO_ANSWER | VOICEMAIL | CALLBACK | INTERESTED | SOLD |
+  // NOT_INTERESTED | WRONG_NUMBER | DO_NOT_CALL (see src/lib/salesCalls.ts)
+  status       String       @default("NEW")
+  // Asked not to be called again. Hidden from every caller's queue and only
+  // an owner or manager can clear it (opt-outs are kept for 10 years).
+  doNotCall    Boolean      @default(false)
+  doNotCallAt  DateTime?
+  // When a caller looked the number up on the National Do Not Call Registry
+  // and found it not listed (a listed number is marked doNotCall instead).
+  nationalDncCheckedAt DateTime?
+  followUpAt   DateTime?
+  spokeWith    String       @default("")
+  interestedIn String       @default("")
+  budget       String       @default("")
+  notes        String       @default("")
+  callCount    Int          @default(0)
+  lastCalledAt DateTime?
+  lastCallerName String     @default("")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  calls        SalesCall[]
+
+  @@unique([orgId, phoneKey])
+  @@index([orgId, status])
+  @@index([orgId, followUpAt])
+}
+
+// One logged call attempt on a SalesProspect.
+model SalesCall {
+  id           String        @id @default(cuid())
+  orgId        String
+  organization Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  prospectId   String
+  prospect     SalesProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  userId       String?
+  callerName   String
+  outcome      String
+  note         String        @default("")
+  createdAt    DateTime      @default(now())
+
+  @@index([orgId, createdAt])
+  @@index([prospectId, createdAt])
 }

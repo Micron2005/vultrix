@@ -45,6 +45,7 @@ export type CurrentUser = {
   aiAssistantName: string;
   aiAssistantVoice: string | null;
   totpEnrolled: boolean;
+  salesCallsEnabled: boolean;
 };
 
 export async function issueSessionToken(user: {
@@ -124,6 +125,7 @@ async function resolveCurrentUser(): Promise<CurrentUserResolution> {
       aiAssistantName: user.organization?.aiAssistantName ?? "Assistant",
       aiAssistantVoice: user.organization?.aiAssistantVoice ?? null,
       totpEnrolled: Boolean(user.totpSecret),
+      salesCallsEnabled: user.organization?.salesCallsEnabled ?? false,
     },
   };
 }
