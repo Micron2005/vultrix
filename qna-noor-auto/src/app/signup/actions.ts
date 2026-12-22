@@ -39,8 +39,16 @@ async function baseUrl(): Promise<string> {
  * therefore never yields a half-finished account or ties up a username.
  */
 export async function startSignup(formData: FormData) {
+  // The ?type=auto shortcut from the signup link, kept across error redirects
+  // and a canceled checkout so a shop isn't sent back through the extra
+  // questions. Business/personal shortcuts only preselect a plan the user can
+  // change, so on retry the wizard restores their saved choice instead.
+  const presetRaw = String(formData.get("preset") ?? "").trim().toLowerCase();
+  const preset = presetRaw === "auto" ? presetRaw : "";
+  const fail: (params: Record<string, string>) => never = (params) =>
+    back(preset ? { type: preset, ...params } : params);
   if (!billingConfigured()) {
-    back({ error: "Sign-up isn't available yet. Please contact us." });
+    fail({ error: "Sign-up isn't available yet. Please contact us." });
   }
 
   const name = String(formData.get("name") ?? "").trim();
@@ -89,13 +97,13 @@ export async function startSignup(formData: FormData) {
   const utm = sanitizeDetail(formData.get("utm"), 200);
 
   if (!agreed) {
-    back({ error: "You must agree to the Terms of Service to continue." });
+    fail({ error: "You must agree to the Terms of Service to continue." });
   }
   if (!firstName || !lastName) {
-    back({ error: "First and last name are required." });
+    fail({ error: "First and last name are required." });
   }
   if (!displayName) {
-    back({
+    fail({
       error:
         accountType === "PERSONAL"
           ? "First and last name are required."
@@ -103,18 +111,18 @@ export async function startSignup(formData: FormData) {
     });
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    back({ error: "Enter a valid billing email." });
+    fail({ error: "Enter a valid billing email." });
   }
   if (!/^[a-z0-9._-]{3,}$/i.test(username)) {
-    back({ error: "Username must be 3+ characters (letters, numbers, . _ -)." });
+    fail({ error: "Username must be 3+ characters (letters, numbers, . _ -)." });
   }
   if (password.length < 6) {
-    back({ error: "Password must be at least 6 characters." });
+    fail({ error: "Password must be at least 6 characters." });
   }
 
   const usernameLower = username.toLowerCase();
   const existing = await db.user.findUnique({ where: { usernameLower } });
-  if (existing) back({ error: "That username is already taken." });
+  if (existing) fail({ error: "That username is already taken." });
 
   // NOTE: we deliberately do NOT create the Organization / OWNER user here.
   // The account is materialized only once Stripe Checkout completes (see
@@ -184,11 +192,11 @@ export async function startSignup(formData: FormData) {
     },
     metadata: { pendingSignup: "1" },
     success_url: `${root}/api/signup/complete?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${root}/signup?canceled=1`,
+    cancel_url: `${root}/signup?canceled=1${preset ? `&type=${preset}` : ""}`,
   });
 
   if (!session.url) {
-    back({ error: "Couldn't start checkout. Please try again." });
+    fail({ error: "Couldn't start checkout. Please try again." });
   }
   redirect(session.url);
 }

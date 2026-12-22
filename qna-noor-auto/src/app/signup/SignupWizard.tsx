@@ -723,6 +723,7 @@ export function SignupWizard({
             />
             <input type="hidden" name="ref" value={referralCode} />
             <input type="hidden" name="utm" value={utm} />
+            <input type="hidden" name="preset" value={preset} />
             <input
               type="hidden"
               name="features"
