@@ -182,7 +182,7 @@ export default async function FlyerPage() {
                 <Globe className="h-4 w-4" /> {siteLabel}
               </div>
               <div className="mt-1 text-xs text-zinc-500">
-                No credit card needed to start.
+                30 days free. Cancel anytime before it ends and pay nothing.
               </div>
             </div>
           </div>

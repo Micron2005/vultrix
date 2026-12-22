@@ -79,9 +79,12 @@ export default function TermsPage() {
           <Section n="3" title="Free trial, automatic renewal and cancellation">
             <p>
               <strong>Free trial.</strong> New accounts may start with a free
-              trial (currently 30 days). You can start the trial without a
-              payment card. If you have not added a card when the trial ends,
-              you are not charged and your account is paused until you add one.
+              trial (currently 30 days). You need to enter a payment card to
+              start the trial, but you are not charged until it ends. If you
+              cancel before the trial ends, you are not charged. Accounts that
+              started a trial without a card are not charged unless they add
+              one; if none is added by the end of the trial, the account is
+              paused until one is.
             </p>
             <p>
               <strong>Automatic renewal.</strong> If a card is on file when the

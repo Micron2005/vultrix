@@ -37,7 +37,7 @@ export const LEGAL_GOVERNING_LAW =
 
 /** Last-updated date shown on the legal pages. */
 export const LEGAL_LAST_UPDATED =
-  process.env.NEXT_PUBLIC_LEGAL_LAST_UPDATED?.trim() || "December 18, 2026";
+  process.env.NEXT_PUBLIC_LEGAL_LAST_UPDATED?.trim() || "December 22, 2026";
 
 /**
  * Mailing address for legal notices and the CAN-SPAM footer. Set

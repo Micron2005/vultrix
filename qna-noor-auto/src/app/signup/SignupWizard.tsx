@@ -31,6 +31,14 @@ type SignupWizardProps = {
   preset?: SignupPreset;
 };
 
+
+/** The day the free trial ends (and the card is first charged), e.g. "January 21, 2027". */
+function trialEndLabel(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
 export type SignupPreset = "auto" | "business" | "personal" | "";
 
 type AccountPath = "business" | "personal";
@@ -550,9 +558,16 @@ export function SignupWizard({
               </label>
               <p className="rounded-md border border-zinc-200 bg-zinc-50 p-2 text-[11px] leading-relaxed text-zinc-600">
                 <strong className="text-zinc-800">How billing works:</strong>{" "}
-                {trialDays > 0
-                  ? `Your first ${trialDays} days are free and no card is needed. If you add a card, your subscription starts automatically when the trial ends at `
-                  : "Your subscription starts today at "}
+                {trialDays > 0 ? (
+                  <>
+                    {`Your first ${trialDays} days are free. You enter a card to start, but nothing is charged today. Your card is first charged on `}
+                    {/* Date depends on the visitor's clock; server and client can differ by a day. */}
+                    <strong suppressHydrationWarning>{trialEndLabel(trialDays)}</strong>
+                    {", when the trial ends, at "}
+                  </>
+                ) : (
+                  "Your subscription starts today at "
+                )}
                 {path === "business" && !industry
                   ? `$${generalPrice}/month, or $${autoPrice}/month for auto businesses (you pick your industry next)`
                   : monthlyPrice === null
@@ -560,7 +575,7 @@ export function SignupWizard({
                     : `$${monthlyPrice}/month`}{" "}
                 plus any applicable tax, and renews every month until you cancel.
                 {trialDays > 0
-                  ? " We email you 7 days before the trial ends. With no card, you are never charged."
+                  ? " We email you 7 days before the trial ends. Cancel before then and you are never charged."
                   : ""}{" "}
                 Cancel online anytime in Billing, no call needed. By agreeing,
                 you also agree to individual arbitration (see Terms, Section 17).
@@ -778,7 +793,7 @@ export function SignupWizard({
             </div>
             <p className="mt-3 text-center text-[11px] text-zinc-500">
               {trialDays > 0
-                ? `No credit card needed for your ${trialDays}-day free trial. Renews monthly only if you add a card. Cancel online anytime.`
+                ? `${trialDays}-day free trial. Card required, not charged until the trial ends. Cancel online anytime.`
                 : "Renews monthly until you cancel. Cancel online anytime."}
             </p>
           </form>

@@ -31,7 +31,7 @@ const SECTIONS: Section[] = [
     title: "2. Free year of Vultrix",
     items: [
       `Paid orders include ${WEBSITE_FREE_VULTRIX_MONTHS} months of ${APP_NAME} at no charge, starting when your ${APP_NAME} account is set up. There is no cash value and it can't be transferred.`,
-      `We email you before the free period ends. You are only charged after that if you add a card and choose to keep ${APP_NAME}; otherwise the account simply stops at the end of the free period. ${APP_NAME} itself is covered by the main Terms of Service.`,
+      `We email you before the free period ends. If you don't want to keep ${APP_NAME}, cancel online before then and you won't be charged. Otherwise your monthly subscription starts at the end of the free period, and you can cancel online anytime. ${APP_NAME} itself is covered by the main Terms of Service.`,
     ],
   },
   {

@@ -47,16 +47,16 @@ export function assistantReply(raw: string, cfg: AssistantConfig): AssistantRepl
     return { action: "capture", text: `Happy to connect you with the ${cfg.brand} team. Leave your name and email below and they'll get back to you.` };
 
   if (has("price", "prices", "pricing", "cost", "costs", "how much", "$", "monthly", "per month", "fee", "fees", "expensive", "cheap", "afford", "subscription", "plan", "plans"))
-    return { text: `One plan per account type, billed monthly with no contract: an Auto Repair Shop is $${p.auto}/mo, a Business is $${p.business}/mo, and a Personal account is $${p.personalBase}/mo (invoices and customers are a $${p.invoicesAddon}/mo add-on). Every plan starts with a ${cfg.trialDays}-day free trial, and no credit card is needed to start.`, quick: ["Free trial", "Live demo", "Talk to a human"] };
+    return { text: `One plan per account type, billed monthly with no contract: an Auto Repair Shop is $${p.auto}/mo, a Business is $${p.business}/mo, and a Personal account is $${p.personalBase}/mo (invoices and customers are a $${p.invoicesAddon}/mo add-on). Every plan starts with a ${cfg.trialDays}-day free trial. A card is required to sign up, but nothing is charged until the trial ends.`, quick: ["Free trial", "Live demo", "Talk to a human"] };
 
   if (has("trial", "free", "try it", "try", "test it", "need a card", "need a credit card", "card to start", "card to sign up", "card upfront", "card up front", "card required", "require a card"))
-    return { text: `Every plan starts with a ${cfg.trialDays}-day free trial. No credit card is needed to start; you add one before the trial ends to keep the account. Tap Sign up at the top to start.`, quick: ["Pricing", "Live demo", "Talk to a human"] };
+    return { text: `Every plan starts with a ${cfg.trialDays}-day free trial. A credit card is required to sign up, but nothing is charged until the trial ends, and you can cancel online before then. Tap Sign up at the top to start.`, quick: ["Pricing", "Live demo", "Talk to a human"] };
 
   if (has("demo", "sample", "see it", "look around"))
     return { text: "There's a live demo shop with sample data at vultrix.net/demo. Click around, nothing to sign up for.", quick: ["Pricing", "Free trial"] };
 
   if (has("sign up", "signup", "get started", "register", "create account", "onboard", "onboarding"))
-    return { action: "capture", text: `You can start the ${cfg.trialDays}-day free trial from the Sign up button at the top, no card needed. Want help setting up? Leave your details and the team will get in touch.` };
+    return { action: "capture", text: `You can start the ${cfg.trialDays}-day free trial from the Sign up button at the top. A card is required, but nothing is charged until the trial ends. Want help setting up? Leave your details and the team will get in touch.` };
 
   if (has("identifix", "switch", "switching", "import", "migrate", "move from", "export", "my data"))
     return { text: `${cfg.brand} has a built-in importer for Identifix Shop Management's CSV export (customers, vehicles and invoice history), plus CSV import and export for everything else. Your data stays yours, and the team can help move data from other systems.`, quick: ["Pricing", "Free trial", "Talk to a human"] };
