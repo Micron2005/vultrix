@@ -51,6 +51,7 @@ import {
 import { NavLayoutEditor } from "./NavLayoutEditor";
 import {
   getEligibleNavItems,
+  salesCallsNavMode,
   navItemLabel,
   resolveNavLayout,
 } from "@/lib/navLayout";
@@ -177,6 +178,10 @@ export default async function SettingsPage({
     canManageUsers: Boolean(user && canManageUsers(user.role)),
     aiAssistantEnabled: org.aiAssistantEnabled,
     focusPacks: user.focusPacks,
+    salesCalls: salesCallsNavMode(
+      user.salesCallsEnabled,
+      Boolean(user && canManageUsers(user.role)),
+    ),
   }).map((item) => ({
     ...item,
     label: navItemLabel(item, {

@@ -280,6 +280,26 @@ export async function setFreeAccount(formData: FormData) {
   back({ saved: free === "on" ? "free-on" : "free-off" });
 }
 
+/**
+ * Turn the sales calling workspace (/calls) on or off for one account. Meant
+ * only for Vultrix's own sales account, so the shared call list never shows in
+ * a customer's account.
+ */
+export async function setSalesCalls(formData: FormData) {
+  await requireSuperadmin();
+  const orgId = String(formData.get("orgId") ?? "");
+  const enabled = String(formData.get("enabled") ?? "");
+  if (enabled !== "on" && enabled !== "off") back({ error: "Unknown setting." });
+  const org = await db.organization.findUnique({ where: { id: orgId } });
+  if (!org) back({ error: "Business not found." });
+  await db.organization.update({
+    where: { id: orgId },
+    data: { salesCallsEnabled: enabled === "on" },
+  });
+  revalidatePath("/admin");
+  back({ saved: enabled === "on" ? "sales-on" : "sales-off" });
+}
+
 /** Rename a business (its on-screen shop name). */
 export async function renameBusiness(formData: FormData) {
   await requireSuperadmin();
