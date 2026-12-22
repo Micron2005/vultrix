@@ -308,7 +308,7 @@ export default async function AdminPage({
                           name="days"
                           type="number"
                           min={1}
-                          defaultValue={60}
+                          defaultValue={TRIAL_DAYS}
                           aria-label="Trial days"
                           className="w-16 rounded-md border border-amber-300 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />

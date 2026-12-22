@@ -328,11 +328,11 @@ export async function deleteBusiness(formData: FormData) {
 }
 
 /**
- * Extend a business's free trial — e.g. to honor a "2 months free" promo for a
- * customer who signed up under the old 14-day default. Superadmin only.
+ * Extend a business's free trial, e.g. to give a customer extra free time or to
+ * fix one who signed up under an old shorter default. Superadmin only.
  *
- * `days` (default 60) and `from` ("signup" | "today") control the new trial
- * end. "signup" gives an early adopter the SAME total runway a current promo
+ * `days` (default TRIAL_DAYS, the standard one-month trial) and `from`
+ * ("signup" | "today") control the new trial end. "signup" gives an early adopter the SAME total runway a current promo
  * signup gets (createdAt + days); "today" is more generous (now + days). We
  * never set the trial end in the past.
  *
@@ -345,7 +345,7 @@ export async function extendTrial(formData: FormData) {
   await requireSuperadmin();
 
   const orgId = String(formData.get("orgId") ?? "");
-  const days = Math.max(1, Math.round(Number(formData.get("days")) || 60));
+  const days = Math.max(1, Math.round(Number(formData.get("days")) || TRIAL_DAYS));
   const from = String(formData.get("from") ?? "signup");
 
   const org = await db.organization.findUnique({ where: { id: orgId } });

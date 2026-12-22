@@ -43,10 +43,10 @@ test("chat history is cleaned, capped and must end on a user turn", () => {
 
 test("system prompt carries real prices and the no-invention rule", () => {
   const prompt = salesSystemPrompt({
-    brand: "Vultrix", trialDays: 60, autoPrice: 35, businessPrice: 25, personalPrice: 15,
+    brand: "Vultrix", trialDays: 30, autoPrice: 35, businessPrice: 25, personalPrice: 15,
     personalInvoicesAddon: 10, supportEmail: "support@vultrix.net", phone: null,
   });
   assert.match(prompt, /\$35\/month/);
-  assert.match(prompt, /60-day free trial/);
+  assert.match(prompt, /30-day free trial/);
   assert.match(prompt, /Never invent/);
 });

@@ -29,7 +29,7 @@ const lead = (over: Partial<NurtureLead> = {}): NurtureLead => ({
   ...over,
 });
 const none = new Set<string>();
-const ctx = { name: "Pat <b>Lee</b>", base: "https://vultrix.net", trialDays: 60, fromPrice: 15, supportEmail: "support@vultrix.net" };
+const ctx = { name: "Pat <b>Lee</b>", base: "https://vultrix.net", trialDays: 30, fromPrice: 15, supportEmail: "support@vultrix.net" };
 
 test("follow-up is off unless the flag is set", () => {
   assert.equal(leadFollowupEnabled({}), false);
