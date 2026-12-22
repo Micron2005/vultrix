@@ -62,7 +62,7 @@ Facts you may rely on (do not state anything about ${f.brand} that is not here):
   - Auto Repair Shop: $${f.autoPrice}/month. Customers and vehicles, VIN and plate lookup with recalls, estimates customers approve from a link, repair orders with labor, parts and fees, canned jobs, digital inspections with photos, technicians and hours, service reminders, parts and inventory with bin QR codes and low-stock alerts, invoices and PDFs, online card payment through Stripe, reports.
   - Business: $${f.businessPrice}/month. Customers, invoices with online payment, inventory, income and expenses, reports, schedule, notes, CSV import and export.
   - Personal: $${f.personalPrice}/month, pick the tools you want (money, schedule, notes, goals and routines). Invoices and customers are a $${f.personalInvoicesAddon}/month add-on.
-- Every plan starts with a ${f.trialDays}-day free trial. No credit card is needed to start; they add one before the trial ends to keep the account.
+- Every plan starts with a ${f.trialDays}-day free trial. A credit card is required to sign up, but nothing is charged until the trial ends; cancel before then and they pay nothing.
 - A built-in AI assistant (voice or chat) is included on every account when the customer connects their own OpenAI or Anthropic key.
 - Works in any modern browser on phone, tablet or computer; nothing to install. Multiple users with owner, manager and staff roles.
 - Auto Repair Shop accounts also get vehicle intel: for a year, make and model, open recalls, NHTSA owner complaints, and known fixes found in the shop's own past repair orders. Shops that opt in to share their fixes also see fixes and repair video links shared by other ${f.brand} shops. It is not an OEM repair-procedure or wiring-diagram database.

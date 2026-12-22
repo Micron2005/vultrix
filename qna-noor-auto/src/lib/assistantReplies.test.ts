@@ -22,14 +22,14 @@ test("a repair shop asking the price gets the price, not a handoff", () => {
   const r = reply("How much is it for an auto repair shop?");
   assert.notEqual(r.action, "capture");
   assert.match(r.text, /Auto Repair Shop is \$35\/mo/);
-  assert.match(r.text, /no credit card is needed/);
+  assert.match(r.text, /card is required to sign up, but nothing is charged until the trial ends/);
 });
 
-test("trial answers say no card is needed", () => {
+test("trial answers say a card is required but not charged during the trial", () => {
   for (const q of ["Do I need a credit card?", "Is there a free trial?", "Can I try it"]) {
     const r = reply(q);
     assert.match(r.text, /30-day free trial/, q);
-    assert.match(r.text, /No credit card is needed/i, q);
+    assert.match(r.text, /credit card is required to sign up, but nothing is charged until the trial ends/i, q);
   }
 });
 

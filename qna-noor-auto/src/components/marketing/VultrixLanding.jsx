@@ -280,7 +280,7 @@ const PLANS = [
 
 const FAQS = [
   { q: "Is there a contract?", a: "No. Vultrix is month-to-month and you can cancel anytime from your billing portal — no calls, no hoops." },
-  { q: "How does the free trial work?", a: "You get 30 days free, and you don't need a credit card to start. Add a card before the trial ends to keep your account. If you don't, you pay nothing." },
+  { q: "How does the free trial work?", a: "You get 30 days free. You enter a card to start, but nothing is charged until the trial ends. We email you 7 days before, and if you cancel before it ends, you pay nothing." },
   { q: "What does it cost?", a: "It depends on your account: an Auto Repair Shop is $35/month, a Business is $25/month, and a Personal account is $15/month. Personal accounts can add invoices & customers for $10/month. The Vultrix AI assistant is included on every account when you connect your own OpenAI/Anthropic key at no extra cost." },
   { q: "Which account type should I pick?", a: "Pick Auto Repair Shop for the full shop workflow (repair orders, VIN/parts lookup, technicians). Pick Business to run any other small business with invoices, inventory, and reports. Pick Personal to organize your own money, calendar, and notes." },
   { q: "How does the AI assistant work?", a: "It's a built-in voice & chat assistant that can add calendar events, take notes, and answer questions for any account. Connect your own OpenAI or Anthropic key at no extra cost." },
