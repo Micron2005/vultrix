@@ -307,13 +307,20 @@ export async function importCallList(formData: FormData) {
 
   const parsed = parseCallListCsv(csv);
   if (parsed.error) go("/calls/import", { error: parsed.error });
-  const dncKeys = dncCsv ? parseDoNotCallCsv(dncCsv) : [];
+  const dncEntries = dncCsv ? parseDoNotCallCsv(dncCsv) : [];
 
   const existing = await db.salesProspect.findMany({
     where: { orgId: me.orgId },
-    select: { id: true, phoneKey: true, callCount: true, doNotCall: true, notes: true },
+    select: {
+      id: true,
+      phoneKey: true,
+      callCount: true,
+      doNotCall: true,
+      notes: true,
+      nationalDncCheckedAt: true,
+    },
   });
-  const plan = planImport(parsed.rows, existing, dncKeys);
+  const plan = planImport(parsed.rows, existing, dncEntries, new Date(), parsed.columns);
 
   if (plan.creates.length) {
     await db.salesProspect.createMany({
@@ -340,14 +347,52 @@ export async function importCallList(formData: FormData) {
       skipDuplicates: true,
     });
   }
-  for (let i = 0; i < plan.updates.length; i += 50) {
+  for (let i = 0; i < plan.updates.length; i += 25) {
     await db.$transaction(
-      plan.updates.slice(i, i + 50).map((u) =>
-        db.salesProspect.updateMany({
-          where: { id: u.id, orgId: me.orgId },
-          data: u.data,
-        }),
-      ),
+      plan.updates.slice(i, i + 25).flatMap((u) => {
+        const where = { id: u.id, orgId: me.orgId };
+        const ops = [];
+        if (Object.keys(u.details).length) {
+          ops.push(db.salesProspect.updateMany({ where, data: u.details }));
+        }
+        // Only while no call is logged, checked as it's written.
+        if (Object.keys(u.sheetResults).length) {
+          ops.push(
+            db.salesProspect.updateMany({
+              where: { ...where, callCount: 0, doNotCall: false },
+              data: u.sheetResults,
+            }),
+          );
+        }
+        if (u.nationalDncCheckedAt) {
+          ops.push(
+            db.salesProspect.updateMany({
+              where: {
+                ...where,
+                OR: [
+                  { nationalDncCheckedAt: null },
+                  { nationalDncCheckedAt: { lt: u.nationalDncCheckedAt } },
+                ],
+              },
+              data: { nationalDncCheckedAt: u.nationalDncCheckedAt },
+            }),
+          );
+        }
+        if (u.doNotCallAt) {
+          ops.push(
+            db.salesProspect.updateMany({
+              where: { ...where, doNotCall: false },
+              data: {
+                doNotCall: true,
+                doNotCallAt: u.doNotCallAt,
+                status: "DO_NOT_CALL",
+                followUpAt: null,
+              },
+            }),
+          );
+        }
+        return ops;
+      }),
     );
   }
 
@@ -356,7 +401,7 @@ export async function importCallList(formData: FormData) {
     imported: String(plan.creates.length),
     updated: String(plan.updates.length),
     skipped: String(parsed.skipped),
-    dnc: String(dncKeys.length),
+    dnc: String(dncEntries.length),
   });
 }
 

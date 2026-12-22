@@ -18,6 +18,7 @@ import { orgTimeZone } from "@/lib/orgTimezone";
 import {
   callWindow,
   formatPhone,
+  needsNationalDncCheck,
   statusLabel,
   statusTone,
   telHref,
@@ -261,6 +262,12 @@ export default async function CallsPage({
                     <TD>
                       {p.doNotCall ? (
                         <span className="text-zinc-400 line-through">{formatPhone(p.phone)}</span>
+                      ) : needsNationalDncCheck(p.nationalDncCheckedAt, now) ? (
+                        // Dialing waits for the registry check on the shop page.
+                        <Link href={`/calls/${p.id}`} className="whitespace-nowrap text-zinc-700 hover:underline">
+                          {formatPhone(p.phone)}
+                          <span className="block text-xs text-amber-700">Check DNC first</span>
+                        </Link>
                       ) : (
                         <a href={telHref(p.phone)} className="whitespace-nowrap text-[var(--vx-accent-700)] hover:underline">
                           {formatPhone(p.phone)}

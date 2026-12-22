@@ -48,11 +48,18 @@ export const OPEN_STATUSES: SalesStatus[] = [
   "INTERESTED",
 ];
 
-/** Digits only, last 10 (drops a leading US "1"). "" when too short. */
+/**
+ * The 10-digit US number (drops a leading "1" and any extension such as
+ * "ext. 23", "x23" or "#23"). A cell with several numbers uses the first.
+ * "" when it isn't a 10-digit US number.
+ */
 export function phoneKey(raw: string | null | undefined): string {
-  const digits = String(raw ?? "").replace(/\D/g, "");
-  if (digits.length < 10) return "";
-  return digits.slice(-10);
+  // First number only when a cell lists several ("a; b", "a, b", "a / b").
+  const first = String(raw ?? "").split(/[;,/]|\bor\b/i)[0];
+  const base = first.split(/\s*(?:ext\.?|extension|x|#)\s*\d/i)[0];
+  let digits = base.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
+  return digits.length === 10 ? digits : "";
 }
 
 /** Pretty "(703) 931-1144" for 10 digits; otherwise the input trimmed. */
@@ -228,7 +235,17 @@ function utcNoon(y: number, mo: number, d: number): Date | null {
   return date.getUTCMonth() === mo - 1 ? date : null;
 }
 
-export type ParseResult = { rows: ImportRow[]; skipped: number; error?: string };
+/** Optional fields an import can refresh, keyed by the columns they come from. */
+export type DetailField = "listNumber" | "priority" | "city" | "state" | "address" | "website";
+const DETAIL_FIELDS: DetailField[] = ["listNumber", "priority", "city", "state", "address", "website"];
+
+export type ParseResult = {
+  rows: ImportRow[];
+  skipped: number;
+  // Detail columns the file actually has. Missing columns never blank a field.
+  columns: DetailField[];
+  error?: string;
+};
 
 /** Parse the call list CSV (the Google Sheet's "Call list" tab or similar). */
 export function parseCallListCsv(text: string): ParseResult {
@@ -240,7 +257,7 @@ export function parseCallListCsv(text: string): ParseResult {
     r.some((c) => HEADER_ALIASES.phone.includes(normHeader(String(c ?? "")))),
   );
   if (headerIndex < 0) {
-    return { rows: [], skipped: 0, error: "No Phone column found in the first rows." };
+    return { rows: [], skipped: 0, columns: [], error: "No Phone column found in the first rows." };
   }
   const header = table[headerIndex].map((c) => normHeader(String(c ?? "")));
   const col: Record<string, number> = {};
@@ -249,37 +266,42 @@ export function parseCallListCsv(text: string): ParseResult {
     if (i >= 0) col[field] = i;
   }
   if (col.shopName === undefined) {
-    return { rows: [], skipped: 0, error: "No Shop / Business name column found." };
+    return { rows: [], skipped: 0, columns: [], error: "No Shop / Business name column found." };
   }
 
   const rows: ImportRow[] = [];
   let skipped = 0;
-  const seen = new Set<string>();
+  const seen = new Map<string, ImportRow>();
   for (const r of table.slice(headerIndex + 1)) {
     const get = (field: string) =>
       col[field] === undefined ? "" : String(r[col[field]] ?? "").trim();
     const shopName = get("shopName");
     const phone = get("phone");
     const key = phoneKey(phone);
-    if (!shopName || !key || seen.has(key)) {
-      skipped++;
-      continue;
-    }
-    seen.add(key);
     const statusText = get("status");
     let status = mapSheetStatus(statusText);
     const onNationalDnc = cellYes(get("nationalDnc"));
     const doNotCall = status === "DO_NOT_CALL" || onNationalDnc;
+    const earlier = key ? seen.get(key) : undefined;
+    if (!shopName || !key || earlier) {
+      // A repeated number's opt-out still counts for the row we kept.
+      if (earlier && doNotCall) {
+        earlier.doNotCall = true;
+        earlier.status = "DO_NOT_CALL";
+      }
+      skipped++;
+      continue;
+    }
     const dncCheckedDate = parseSheetDate(get("dncChecked"));
     const nationalDncCheckedAt =
       !onNationalDnc && /^no/i.test(get("nationalDnc")) ? dncCheckedDate : null;
     if (doNotCall) status = "DO_NOT_CALL";
     const num = Number.parseInt(get("listNumber"), 10);
-    const statusNote =
+    const statusNoteText =
       statusText && !status && !/^not called$/i.test(statusText)
         ? `Status in sheet: ${statusText}`
         : "";
-    rows.push({
+    const row: ImportRow = {
       listNumber: Number.isFinite(num) ? num : null,
       priority: get("priority").slice(0, 60),
       shopName: shopName.slice(0, 200),
@@ -295,14 +317,19 @@ export function parseCallListCsv(text: string): ParseResult {
       spokeWith: get("spokeWith").slice(0, 200),
       interestedIn: get("interestedIn").slice(0, 200),
       followUpAt: parseSheetDate(get("followUp")),
-      notes: [get("notes"), statusNote].filter(Boolean).join("\n").slice(0, 4000),
-    });
+      notes: [get("notes"), statusNoteText].filter(Boolean).join("\n").slice(0, 4000),
+    };
+    seen.set(key, row);
+    rows.push(row);
   }
-  return { rows, skipped };
+  const columns = DETAIL_FIELDS.filter((f) => col[f] !== undefined);
+  return { rows, skipped, columns };
 }
 
-/** Phone numbers from a "Do not call" tab (any column headed Phone). */
-export function parseDoNotCallCsv(text: string): string[] {
+export type DncEntry = { phoneKey: string; phone: string; shopName: string };
+
+/** Numbers (and shop names) from a "Do not call" tab (any column headed Phone). */
+export function parseDoNotCallCsv(text: string): DncEntry[] {
   const parsed = Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), {
     skipEmptyLines: true,
   });
@@ -311,15 +338,18 @@ export function parseDoNotCallCsv(text: string): string[] {
     r.some((c) => normHeader(String(c ?? "")) === "phone"),
   );
   if (headerIndex < 0) return [];
-  const i = table[headerIndex].findIndex(
-    (c) => normHeader(String(c ?? "")) === "phone",
-  );
-  const keys = new Set<string>();
+  const header = table[headerIndex].map((c) => normHeader(String(c ?? "")));
+  const i = header.indexOf("phone");
+  const shopCol = header.findIndex((h) => HEADER_ALIASES.shopName.includes(h));
+  const entries = new Map<string, DncEntry>();
   for (const r of table.slice(headerIndex + 1)) {
-    const key = phoneKey(String(r[i] ?? ""));
-    if (key) keys.add(key);
+    const phone = String(r[i] ?? "").trim();
+    const key = phoneKey(phone);
+    if (!key || entries.has(key)) continue;
+    const shopName = shopCol >= 0 ? String(r[shopCol] ?? "").trim() : "";
+    entries.set(key, { phoneKey: key, phone: phone.slice(0, 40), shopName: shopName.slice(0, 200) });
   }
-  return [...keys];
+  return [...entries.values()];
 }
 
 export type ExistingProspect = {
@@ -328,36 +358,47 @@ export type ExistingProspect = {
   callCount: number;
   doNotCall: boolean;
   notes: string;
+  nationalDncCheckedAt: Date | null;
 };
 
-export type ProspectData = Omit<ImportRow, "phoneKey" | "status" | "doNotCall"> & {
-  status?: SalesStatus;
-  doNotCall?: boolean;
+export type ImportUpdate = {
+  id: string;
+  // Always written: shop details from columns the file has.
+  details: Partial<Pick<ImportRow, DetailField | "shopName" | "phone">>;
+  // Written only while the prospect still has no calls logged (checked at
+  // write time, so a call logged during the import wins).
+  sheetResults: Partial<Pick<ImportRow, "spokeWith" | "interestedIn" | "followUpAt" | "notes">> & {
+    status?: SalesStatus;
+  };
+  // A registry check from the sheet, written only if newer than the stored one.
+  nationalDncCheckedAt?: Date;
+  // Set when the import marks the number do-not-call. Never cleared by imports.
+  doNotCallAt?: Date;
 };
 
-export type ImportPlan = {
-  creates: Array<ImportRow>;
-  updates: Array<{ id: string; data: Partial<ProspectData> & { doNotCallAt?: Date } }>;
-};
+export type ImportPlan = { creates: ImportRow[]; updates: ImportUpdate[] };
 
 /**
- * Decide what an import does. Shop details always refresh. Call results from
- * the sheet (status, notes, spoke with, follow-up) only fill in a prospect no
- * one has logged a call on in the app yet, so the app's log is never
- * overwritten. A do-not-call mark is always applied and never removed.
+ * Decide what an import does. Shop details refresh from the columns the file
+ * has. Call results from the sheet only fill in a prospect no one has logged
+ * a call on in the app yet. A do-not-call mark is always applied and never
+ * removed, and a number that's only on the do-not-call tab is still saved
+ * (as a do-not-call prospect) so adding it later can't lose the opt-out.
  */
 export function planImport(
   rows: ImportRow[],
   existing: ExistingProspect[],
-  dncKeys: string[] = [],
+  dncEntries: DncEntry[] = [],
   now: Date = new Date(),
+  columns: DetailField[] = DETAIL_FIELDS,
 ): ImportPlan {
   const byKey = new Map(existing.map((e) => [e.phoneKey, e]));
-  const dnc = new Set(dncKeys);
+  const dnc = new Map(dncEntries.map((e) => [e.phoneKey, e]));
   const plan: ImportPlan = { creates: [], updates: [] };
-  const touched = new Set<string>();
+  const handled = new Set<string>();
 
   for (const row of rows) {
+    handled.add(row.phoneKey);
     const doNotCall = row.doNotCall || dnc.has(row.phoneKey);
     const status = doNotCall ? "DO_NOT_CALL" : row.status;
     const current = byKey.get(row.phoneKey);
@@ -365,42 +406,59 @@ export function planImport(
       plan.creates.push({ ...row, doNotCall, status });
       continue;
     }
-    touched.add(row.phoneKey);
-    const data: ImportPlan["updates"][number]["data"] = {
-      listNumber: row.listNumber,
-      priority: row.priority,
-      shopName: row.shopName,
-      phone: row.phone,
-      city: row.city,
-      state: row.state,
-      address: row.address,
-      website: row.website,
-    };
-    if (row.nationalDncCheckedAt) data.nationalDncCheckedAt = row.nationalDncCheckedAt;
+    const details: ImportUpdate["details"] = { shopName: row.shopName, phone: row.phone };
+    for (const f of columns) {
+      (details as Record<string, unknown>)[f] = row[f];
+    }
+    const sheetResults: ImportUpdate["sheetResults"] = {};
     if (current.callCount === 0) {
-      if (status) data.status = status;
-      if (row.spokeWith) data.spokeWith = row.spokeWith;
-      if (row.interestedIn) data.interestedIn = row.interestedIn;
-      if (row.followUpAt) data.followUpAt = row.followUpAt;
+      if (status && status !== "DO_NOT_CALL") sheetResults.status = status;
+      if (row.spokeWith) sheetResults.spokeWith = row.spokeWith;
+      if (row.interestedIn) sheetResults.interestedIn = row.interestedIn;
+      if (row.followUpAt) sheetResults.followUpAt = row.followUpAt;
       if (row.notes && !current.notes.includes(row.notes)) {
-        data.notes = [current.notes, row.notes].filter(Boolean).join("\n");
+        sheetResults.notes = [current.notes, row.notes].filter(Boolean).join("\n");
       }
     }
-    if (doNotCall && !current.doNotCall) {
-      data.doNotCall = true;
-      data.status = "DO_NOT_CALL";
-      data.doNotCallAt = now;
+    const update: ImportUpdate = { id: current.id, details, sheetResults };
+    if (
+      row.nationalDncCheckedAt &&
+      (!current.nationalDncCheckedAt ||
+        row.nationalDncCheckedAt > current.nationalDncCheckedAt)
+    ) {
+      update.nationalDncCheckedAt = row.nationalDncCheckedAt;
     }
-    plan.updates.push({ id: current.id, data });
+    if (doNotCall && !current.doNotCall) update.doNotCallAt = now;
+    plan.updates.push(update);
   }
 
   // Numbers on the do-not-call tab that aren't rows in this import.
-  for (const key of dnc) {
-    const current = byKey.get(key);
-    if (!current || touched.has(key) || current.doNotCall) continue;
-    plan.updates.push({
-      id: current.id,
-      data: { doNotCall: true, status: "DO_NOT_CALL", doNotCallAt: now },
+  for (const entry of dnc.values()) {
+    if (handled.has(entry.phoneKey)) continue;
+    const current = byKey.get(entry.phoneKey);
+    if (current) {
+      if (!current.doNotCall) {
+        plan.updates.push({ id: current.id, details: {}, sheetResults: {}, doNotCallAt: now });
+      }
+      continue;
+    }
+    plan.creates.push({
+      listNumber: null,
+      priority: "",
+      shopName: entry.shopName || "Unknown (do-not-call list)",
+      phone: entry.phone,
+      phoneKey: entry.phoneKey,
+      city: "",
+      state: "",
+      address: "",
+      website: "",
+      status: "DO_NOT_CALL",
+      doNotCall: true,
+      nationalDncCheckedAt: null,
+      spokeWith: "",
+      interestedIn: "",
+      followUpAt: null,
+      notes: "From the Do not call tab.",
     });
   }
   return plan;
