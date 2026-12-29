@@ -117,7 +117,7 @@ export default async function CustomerDetailPage({
     total: d.total,
     paid: d.paid,
     balance: d.balance,
-    date: (d.ro.invoicedAt ?? d.ro.openedAt).toISOString(),
+    date: d.ro.openedAt.toISOString(),
   }));
   const ticketsForPayment = roData.map((d) => ({
     roId: d.ro.id,

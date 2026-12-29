@@ -13,7 +13,7 @@ type Invoice = {
   total: number;
   paid: number;
   balance: number;
-  /** Invoice date (or opened date) used to pay the oldest invoices first. */
+  /** Date the ticket was opened, used to pay the oldest tickets first. */
   date: string;
 };
 

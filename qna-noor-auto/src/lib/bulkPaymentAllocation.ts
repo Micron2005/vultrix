@@ -1,11 +1,12 @@
 /**
  * Splits one bulk payment across a customer's open invoices, oldest first.
  *
- * Invoices are paid in full in date order (invoice date, or the date the
- * ticket was opened when it has no invoice date yet; ties go to the lower
- * RO number). When the money runs out partway through an invoice, the rest
- * is applied to that invoice as a partial payment and nothing goes to newer
- * ones.
+ * Invoices are paid in full in the order their tickets were opened (ties go
+ * to the lower RO number). The opened date is used rather than the invoice
+ * date because a bulk payment can stamp an invoice date on a completed
+ * ticket, which would otherwise push a still-unpaid ticket back in line.
+ * When the money runs out partway through an invoice, the rest is applied to
+ * that invoice as a partial payment and nothing goes to newer ones.
  */
 
 export type AllocatableInvoice = {
@@ -13,7 +14,7 @@ export type AllocatableInvoice = {
   roNumber: number;
   vehicle: string;
   balance: number;
-  /** ISO date used to decide which invoice is oldest. */
+  /** ISO date the ticket was opened; decides which invoice is oldest. */
   date: string;
 };
 
