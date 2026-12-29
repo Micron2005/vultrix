@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Card, CardHeader, Button, Input, Select, Textarea } from "@/components/ui";
 import { formatMoney, parseDecimal } from "@/lib/utils";
 import { recordBulkPayment } from "../actions";
+import { allocateOldestFirst } from "@/lib/bulkPaymentAllocation";
 
 type Invoice = {
   roId: string;
@@ -12,19 +13,13 @@ type Invoice = {
   total: number;
   paid: number;
   balance: number;
+  /** Invoice date (or opened date) used to pay the oldest invoices first. */
+  date: string;
 };
 
-type Ticket = Invoice & {
+type Ticket = Omit<Invoice, "date"> & {
   status: string;
   cleared: boolean;
-};
-
-type Allocation = {
-  roId: string;
-  roNumber: number;
-  vehicle: string;
-  balance: number;
-  applied: number;
 };
 
 type InvoiceRejection = {
@@ -64,105 +59,6 @@ function parseInvoiceNumbers(input: string): {
   return { numbers, capped };
 }
 
-/**
- * Smart allocation: find the best combination of invoices to cover the payment.
- * 1. Try subset-sum (DP) to find invoices that exactly total the payment
- * 2. If no exact match, find the largest subset ≤ payment, then apply remainder to next invoice
- */
-function allocatePayment(invoices: Invoice[], amount: number): Allocation[] {
-  if (amount <= 0 || invoices.length === 0) return [];
-
-  const sorted = [...invoices].sort((a, b) => a.balance - b.balance);
-  const n = sorted.length;
-
-  // Convert to cents for integer DP
-  const amountCents = Math.round(amount * 100);
-  const balancesCents = sorted.map((inv) => Math.round(inv.balance * 100));
-
-  // DP subset sum — find the subset with sum closest to (but ≤) amountCents
-  // Cap DP table size at 1M to avoid blowup on huge amounts
-  if (amountCents <= 1_000_000) {
-    // dp[j] = bitmask of which invoices are used to reach sum j, or -1 if unreachable
-    // For efficiency with many invoices, use a Set-based approach instead
-    const dp = new Map<number, number[]>();
-    dp.set(0, []);
-
-    for (let i = 0; i < n; i++) {
-      const bc = balancesCents[i];
-      // Iterate in reverse order of sums to avoid using same invoice twice
-      const entries = Array.from(dp.entries()).sort((a, b) => b[0] - a[0]);
-      for (const [sum, indices] of entries) {
-        const newSum = sum + bc;
-        if (newSum <= amountCents && !dp.has(newSum)) {
-          dp.set(newSum, [...indices, i]);
-        }
-      }
-    }
-
-    // Find the largest sum ≤ amountCents
-    let bestSum = 0;
-    let bestIndices: number[] = [];
-    for (const [sum, indices] of dp.entries()) {
-      if (sum <= amountCents && sum > bestSum) {
-        bestSum = sum;
-        bestIndices = indices;
-      }
-    }
-
-    const allocations: Allocation[] = [];
-    const usedIndices = new Set(bestIndices);
-
-    // Fully allocated invoices
-    for (const i of bestIndices) {
-      const inv = sorted[i];
-      allocations.push({
-        roId: inv.roId,
-        roNumber: inv.roNumber,
-        vehicle: inv.vehicle,
-        balance: inv.balance,
-        applied: inv.balance,
-      });
-    }
-
-    // Remainder goes to the next available invoice as partial
-    const remainderCents = amountCents - bestSum;
-    if (remainderCents > 0) {
-      const nextIdx = sorted.findIndex((_, i) => !usedIndices.has(i));
-      if (nextIdx >= 0) {
-        const inv = sorted[nextIdx];
-        const partialAmount = Math.min(remainderCents / 100, inv.balance);
-        allocations.push({
-          roId: inv.roId,
-          roNumber: inv.roNumber,
-          vehicle: inv.vehicle,
-          balance: inv.balance,
-          applied: Math.round(partialAmount * 100) / 100,
-        });
-      }
-    }
-
-    return allocations.sort((a, b) => a.roNumber - b.roNumber);
-  }
-
-  // Fallback for very large amounts: greedy smallest-first
-  const allocations: Allocation[] = [];
-  let remaining = amount;
-  for (const inv of sorted) {
-    if (remaining <= 0.005) break;
-    const applied = Math.min(remaining, inv.balance);
-    allocations.push({
-      roId: inv.roId,
-      roNumber: inv.roNumber,
-      vehicle: inv.vehicle,
-      balance: inv.balance,
-      applied: Math.round(applied * 100) / 100,
-    });
-    remaining -= applied;
-    remaining = Math.round(remaining * 100) / 100;
-  }
-  return allocations.sort((a, b) => a.roNumber - b.roNumber);
-}
-
 export function BulkPaymentCard({
   customerId,
   invoices,
@@ -188,7 +84,7 @@ export function BulkPaymentCard({
   const parsedAmount = parseFloat(amount) || 0;
 
   const preview = useMemo(
-    () => allocatePayment(invoices, parsedAmount),
+    () => allocateOldestFirst(invoices, parsedAmount),
     [invoices, parsedAmount],
   );
 
